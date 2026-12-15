@@ -26,6 +26,7 @@ function ShopInner() {
   }, [paramCat, paramBrand]);
 
   const products = data?.products || [];
+  const cats = data ? CATS.filter((c) => c === 'All' || products.some((p) => p.categories.includes(c))) : CATS;
   const brands = ['All', ...new Set(products.map((p) => p.brand))];
   const price5 = (p) => (p.sizes.find((s) => s.ml === 5) || p.sizes[0]).price;
 
@@ -58,7 +59,7 @@ function ShopInner() {
         </select>
       </div>
       <div className="chips">
-        {CATS.map((c) => (
+        {cats.map((c) => (
           <button key={c} className={`chip ${cat === c ? 'on' : ''}`} onClick={() => { setCat(c); setShown(24); }}>{c}</button>
         ))}
       </div>

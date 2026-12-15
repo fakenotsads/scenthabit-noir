@@ -81,7 +81,6 @@ export function Header() {
             <Link href="/">Home</Link>
             <Link href="/shop">Shop</Link>
             <Link href="/shop?cat=For%20Men">For Him</Link>
-            <Link href="/shop?cat=For%20Women">For Her</Link>
             <Link href="/shop?cat=Unisex">Unisex</Link>
             <Link href="/track">Track Order</Link>
           </nav>
@@ -108,14 +107,13 @@ export function Footer() {
               <h4>Shop</h4>
               <p><Link href="/shop">All Products</Link></p>
               <p><Link href="/shop?cat=For%20Men">For Him</Link></p>
-              <p><Link href="/shop?cat=For%20Women">For Her</Link></p>
               <p><Link href="/shop?cat=Unisex">Unisex</Link></p>
             </div>
             <div>
               <h4>Brands</h4>
               <p><Link href="/shop?brand=Lattafa">Lattafa</Link></p>
               <p><Link href="/shop?brand=Armaf">Armaf</Link></p>
-              <p><Link href="/shop?brand=Afnan">Afnan</Link></p>
+              <p><Link href="/shop?brand=Khadlaj">Khadlaj</Link></p>
               <p><Link href="/shop?brand=Rasasi">Rasasi</Link></p>
             </div>
             <div>

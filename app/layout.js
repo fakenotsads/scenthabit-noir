@@ -34,10 +34,10 @@ export const metadata = {
     template: '%s | ScentHabit',
   },
   description:
-    'Premium 100% original perfume decants in Bangladesh — Lattafa, Armaf, Afnan & Rasasi in 3/5/10/15/30ml, from ৳90. Cash on Delivery nationwide, Dhaka ৳70 / outside ৳130.',
+    'Premium 100% original perfume decants in Bangladesh — Rasasi, Armaf, Khadlaj & Lattafa in 3/5/10/15/30ml, from ৳185. Cash on Delivery nationwide, Dhaka ৳70 / outside ৳130.',
   keywords: [
     'perfume decant Bangladesh', 'original perfume decant', 'Lattafa decant', 'Armaf decant',
-    'Afnan decant', 'Rasasi decant', 'Khamrah decant', 'perfume Dhaka', 'ScentHabit',
+    'Rasasi Hawas decant', 'Khadlaj decant', 'Armaf decant', 'perfume Dhaka', 'ScentHabit',
   ],
   alternates: { canonical: '/' },
   openGraph: {
@@ -47,14 +47,14 @@ export const metadata = {
     url: SITE_URL,
     title: 'ScentHabit — Original Perfume Decants in Bangladesh',
     description:
-      'Premium original perfume decants from ৳90 — 3/5/10/15/30ml, Cash on Delivery anywhere in Bangladesh.',
-    images: [{ url: '/products/lattafa-khamrah-eau-de-parfum.jpeg', width: 800, height: 800, alt: 'ScentHabit original perfume decants' }],
+      'Premium original perfume decants from ৳185 — 3/5/10/15/30ml, Cash on Delivery anywhere in Bangladesh.',
+    images: [{ url: '/products/khadlaj-island-dreams.jpg', width: 800, height: 800, alt: 'ScentHabit original perfume decants' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'ScentHabit — Original Perfume Decants in Bangladesh',
-    description: 'Premium original perfume decants from ৳90. Cash on Delivery nationwide.',
-    images: ['/products/lattafa-khamrah-eau-de-parfum.jpeg'],
+    description: 'Premium original perfume decants from ৳185. Cash on Delivery nationwide.',
+    images: ['/products/khadlaj-island-dreams.jpg'],
   },
   robots: { index: true, follow: true },
 };
@@ -66,7 +66,7 @@ const orgJsonLd = {
   url: SITE_URL,
   description: 'Original perfume decants in Bangladesh, Cash on Delivery nationwide.',
   telephone: '+8801610844204',
-  priceRange: '৳90–৳4,200',
+  priceRange: '৳185–৳1,750',
   currenciesAccepted: 'BDT',
   paymentAccepted: 'Cash on Delivery',
   areaServed: 'BD',

@@ -9,7 +9,7 @@ const CATEGORIES = [
   { label: 'Unisex', cat: 'Unisex', icon: '◆' },
   { label: 'Best Sellers', cat: 'Best Sellers', icon: '★' },
 ];
-const BRANDS = ['Lattafa', 'Armaf', 'Afnan', 'Rasasi'];
+const BRANDS = ['Rasasi', 'Armaf', 'Khadlaj', 'Lattafa'];
 
 export default function Home() {
   const { data, error, retry } = useShop();
@@ -17,24 +17,27 @@ export default function Home() {
   const best = products.filter((p) => p.categories.includes('Best Sellers')).slice(0, 8);
   const fresh = products.filter((p) => p.categories.includes('New Arrivals')).slice(0, 8);
   const count = (cat) => products.filter((p) => p.categories.includes(cat)).length;
+  const cheapest = products.length ? Math.min(...products.flatMap((p) => p.sizes.map((s) => s.price))) : 185;
+  const brands = data ? [...new Set(products.map((p) => p.brand))] : BRANDS;
+  const categories = data ? CATEGORIES.filter((c) => count(c.cat) > 0) : CATEGORIES;
   const brandCount = (b) => products.filter((p) => p.brand === b).length;
   return (
     <>
       <section className="hero">
-        <Image src="/products/lattafa-khamrah-eau-de-parfum.jpeg" alt="" fill priority
+        <Image src="/products/khadlaj-island-dreams.jpg" alt="" fill priority
           sizes="100vw" className="hero-bg" aria-hidden="true" />
         <div className="wrap hero-in">
           <div className="hero-text fade-in">
             <div className="hero-eyebrow">SCENTHABIT · BANGLADESH</div>
-            <h1>Original Perfumes,<br /><span>Decants from ৳90</span></h1>
-            <p>Lattafa, Armaf, Afnan &amp; Rasasi — hand-poured decants in 3/5/10/15/30ml. Cash on Delivery anywhere in Bangladesh.</p>
+            <h1>Original Perfumes,<br /><span>Decants from ৳{cheapest}</span></h1>
+            <p>Rasasi, Armaf, Khadlaj &amp; Lattafa — hand-poured decants in 3/5/10/15/30ml. Cash on Delivery anywhere in Bangladesh.</p>
             <div className="hero-cta">
               <Link href="/shop" className="btn">Shop All Perfumes</Link>
               <a className="btn ghost" href="https://wa.me/8801610844204" target="_blank" rel="noreferrer">Order on WhatsApp</a>
             </div>
             <div className="hero-stats">
-              <span><b>{products.length || 60}</b> perfumes</span>
-              <span><b>৳90</b> from</span>
+              <span><b>{products.length || 5}</b> perfumes</span>
+              <span><b>৳{cheapest}</b> from</span>
               <span><b>COD</b> nationwide</span>
             </div>
           </div>
@@ -54,7 +57,7 @@ export default function Home() {
           <h2>Shop by Category</h2>
           <p className="sub">Find your signature scent.</p>
           <div className="cat-grid">
-            {CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <Link key={c.cat} href={`/shop?cat=${encodeURIComponent(c.cat)}`} className="cat-tile">
                 <i aria-hidden="true">{c.icon}</i>
                 <b>{c.label}</b>
@@ -66,7 +69,7 @@ export default function Home() {
         <section className="section section-tight">
           <h2>Shop by Brand</h2>
           <div className="chips">
-            {BRANDS.map((b) => (
+            {brands.map((b) => (
               <Link key={b} className="chip" href={`/shop?brand=${encodeURIComponent(b)}`}>
                 {b}{data ? ` (${brandCount(b)})` : ''}
               </Link>

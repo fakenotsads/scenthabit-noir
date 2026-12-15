@@ -1,9 +1,9 @@
 import products from '../../../data/products.json';
-import { EXTRA_PRODUCTS } from '../../../lib/db';
+import { KEEP_FIVE_SLUGS, NEW_PRODUCTS } from '../../../lib/db';
 import ProductClient from './ProductClient';
 
 const SITE_URL = 'https://scenthabit-noir.vercel.app';
-const ALL = [...products, ...EXTRA_PRODUCTS.map((p) => ({ ...p, name: `${p.brand} ${p.name}` }))];
+const ALL = [...products.filter((p) => KEEP_FIVE_SLUGS.includes(p.slug)), ...NEW_PRODUCTS];
 const find = (slug) => ALL.find((p) => p.slug === slug);
 const priceRange = (p) => {
   const prices = p.sizes.map((s) => s.price);
