@@ -1,15 +1,17 @@
 import products from '../../../data/products.json';
+import { EXTRA_PRODUCTS } from '../../../lib/db';
 import ProductClient from './ProductClient';
 
 const SITE_URL = 'https://scenthabit-noir.vercel.app';
-const find = (slug) => products.find((p) => p.slug === slug);
+const ALL = [...products, ...EXTRA_PRODUCTS.map((p) => ({ ...p, name: `${p.brand} ${p.name}` }))];
+const find = (slug) => ALL.find((p) => p.slug === slug);
 const priceRange = (p) => {
   const prices = p.sizes.map((s) => s.price);
   return { low: Math.min(...prices), high: Math.max(...prices) };
 };
 
 export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
+  return ALL.map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }) {
@@ -18,7 +20,7 @@ export async function generateMetadata({ params }) {
   if (!p) return { title: 'Product not found' };
   const { low } = priceRange(p);
   const title = `${p.name} Decant — from ৳${low}`;
-  const description = `${p.description} Original ${p.name} decant in 3/5/10/15/30ml from ৳${low}. Cash on Delivery anywhere in Bangladesh.`;
+  const description = `${p.description} Original ${p.name} decant in ${p.sizes.map((s) => s.ml).join('/')}ml from ৳${low}. Cash on Delivery anywhere in Bangladesh.`;
   return {
     title,
     description,
