@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 
 export const taka = (n) => '৳' + Number(n || 0).toLocaleString('en-IN');
 export async function api(url, body) {
@@ -80,11 +81,37 @@ export function Footer() {
     <>
       <footer className="site">
         <div className="wrap">
-          <div className="logo" style={{ fontSize: 20 }}>SCENT<span>HABIT</span> NOIR</div>
-          <p>Original perfume decants in Bangladesh — 3/5/10/15/30ml, hand-poured from the original bottle.</p>
-          <p>Cash on Delivery · Dhaka ৳70 · Outside Dhaka ৳130</p>
-          <p>WhatsApp / Call: <a href="tel:+8801610844204">01610844204</a></p>
-          <p><Link href="/shop">Shop</Link> · <Link href="/track">Track Order</Link> · <Link href="/admin">Admin panel</Link></p>
+          <div className="footer-grid">
+            <div>
+              <div className="logo" style={{ fontSize: 20 }}>SCENT<span>HABIT</span> NOIR</div>
+              <p>Original perfume decants in Bangladesh — 3/5/10/15/30ml, hand-poured from the original bottle, sealed atomizer.</p>
+            </div>
+            <div>
+              <h4>Shop</h4>
+              <p><Link href="/shop">All Products</Link></p>
+              <p><Link href="/shop?cat=For Men">For Him</Link></p>
+              <p><Link href="/shop?cat=For Women">For Her</Link></p>
+              <p><Link href="/shop?cat=Unisex">Unisex</Link></p>
+            </div>
+            <div>
+              <h4>Brands</h4>
+              <p><Link href="/shop?brand=Lattafa">Lattafa</Link></p>
+              <p><Link href="/shop?brand=Armaf">Armaf</Link></p>
+              <p><Link href="/shop?brand=Afnan">Afnan</Link></p>
+              <p><Link href="/shop?brand=Rasasi">Rasasi</Link></p>
+            </div>
+            <div>
+              <h4>Help</h4>
+              <p><Link href="/track">Track Order</Link></p>
+              <p><Link href="/profile">My Account</Link></p>
+              <p>Cash on Delivery · Dhaka ৳70 · Outside ৳130</p>
+              <p>WhatsApp / Call: <a href="tel:+8801610844204">01610844204</a></p>
+            </div>
+          </div>
+          <div className="footer-bottom">
+            <span>© {new Date().getFullYear()} ScentHabit Noir — 100% original decants, COD nationwide.</span>
+            <Link href="/admin">Admin panel</Link>
+          </div>
         </div>
       </footer>
       <a className="wa-float" href="https://wa.me/8801610844204" target="_blank" rel="noreferrer" aria-label="WhatsApp order">✆</a>
@@ -106,9 +133,9 @@ export function ProductCard({ product }) {
   const soldOut = (product.stockMl ?? 0) < size.ml;
   return (
     <div className="card">
-      <Link href={`/product/${product.slug}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={product.image} alt={product.name} loading="lazy" />
+      <Link href={`/product/${product.slug}`} className="card-img">
+        <Image src={product.image} alt={product.name} width={480} height={480} loading="lazy"
+          sizes="(max-width:760px) 50vw, 260px" />
       </Link>
       <div className="body">
         <div className="brand">{product.brand}</div>
