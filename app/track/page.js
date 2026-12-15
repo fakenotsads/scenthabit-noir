@@ -26,7 +26,7 @@ export default function Track() {
         <p className="sub">Enter your order ID and phone number.</p>
         {error && <div className="error">{error}</div>}
         <label>Order ID</label>
-        <input required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="NOIR-XXXXXX" />
+        <input required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="SC-XXXXXX" />
         <label>Phone number</label>
         <input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="01XXXXXXXXX" />
         <button className="btn" style={{ width: '100%', marginTop: 18 }}>Track</button>

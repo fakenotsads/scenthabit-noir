@@ -148,7 +148,7 @@ footer.site{border-top:1px solid var(--line);margin-top:50px;padding:34px 0 90px
 
 h1,h2,h3,h4{font-weight:800}
 
-/* --- Reference front: Oswald display + Archivo body, sharp premium noir --- */
+/* --- Reference front: Oswald display + Archivo body, sharp premium --- */
 :root{--panel:#131315;--panel2:#1a1a1d;--gold:#c9a227;--gold2:#e6c65a;--text:#f5f3ee;--muted:#a7a49c}
 h1,h2,h3,h4,.logo,.price,.hero-stats b,.cat-tile b{font-family:var(--font-display),var(--font-sans),var(--font-bengali),sans-serif;text-transform:uppercase;letter-spacing:.02em;font-weight:700}
 .topbar{background:var(--gold);color:#111;font-weight:800;letter-spacing:.12em}

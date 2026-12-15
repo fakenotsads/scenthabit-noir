@@ -25,8 +25,8 @@ export async function generateMetadata({ params }) {
     alternates: { canonical: `/product/${p.slug}` },
     openGraph: {
       type: 'website',
-      siteName: 'ScentHabit Noir',
-      title: `${title} | ScentHabit Noir`,
+      siteName: 'ScentHabit',
+      title: `${title} | ScentHabit`,
       description,
       url: `${SITE_URL}/product/${p.slug}`,
       images: [{ url: p.image, width: 800, height: 800, alt: p.name }],

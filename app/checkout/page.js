@@ -73,7 +73,7 @@ export default function Checkout() {
           <option value="outside">Outside Dhaka — {taka(settings.outside)}</option>
         </select>
         <label>Coupon code (optional)</label>
-        <input value={form.coupon} onChange={(e) => setForm({ ...form, coupon: e.target.value })} placeholder="NOIR10" />
+        <input value={form.coupon} onChange={(e) => setForm({ ...form, coupon: e.target.value })} placeholder="SC10" />
         <div style={{ marginTop: 18 }}>
           {items.map((i) => (
             <div className="row" key={i.key}><span>{i.name} {i.ml}ml × {i.qty}</span><span>{taka(i.price * i.qty)}</span></div>

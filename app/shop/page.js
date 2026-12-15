@@ -1,18 +1,29 @@
 'use client';
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ProductCard, SkeletonGrid, useShop } from '../components';
+import { ProductCard, ShopError, SkeletonGrid, useShop } from '../components';
 
 const CATS = ['All', 'Best Sellers', 'New Arrivals', 'For Men', 'For Women', 'Unisex'];
 
 function ShopInner() {
   const params = useSearchParams();
-  const { data, error } = useShop();
+  const { data, error, retry } = useShop();
   const [q, setQ] = useState('');
   const [brand, setBrand] = useState(params.get('brand') || 'All');
-  const [cat, setCat] = useState(params.get('cat') || 'All');
+  const [cat, setCat] = useState(CATS.includes(params.get('cat')) ? params.get('cat') : 'All');
   const [sort, setSort] = useState('featured');
   const [shown, setShown] = useState(24);
+
+  // Header/footer menu links (For Him / For Her / Unisex, brands) change the
+  // query string without remounting this page when already on /shop, so the
+  // filters must follow the URL — otherwise the menu appears to do nothing.
+  const paramCat = params.get('cat');
+  const paramBrand = params.get('brand');
+  useEffect(() => {
+    setCat(CATS.includes(paramCat) ? paramCat : 'All');
+    setBrand(paramBrand || 'All');
+    setShown(24);
+  }, [paramCat, paramBrand]);
 
   const products = data?.products || [];
   const brands = ['All', ...new Set(products.map((p) => p.brand))];
@@ -33,7 +44,7 @@ function ShopInner() {
     <div className="wrap section">
       <h2>Shop</h2>
       <p className="sub">All {products.length} original perfume decants — 3/5/10/15/30ml.</p>
-      {error && <div className="error">{error}</div>}
+      <ShopError error={error} onRetry={retry} />
       <div className="filters">
         <input placeholder="Search perfume or brand…" value={q} onChange={(e) => { setQ(e.target.value); setShown(24); }} />
         <select value={brand} onChange={(e) => setBrand(e.target.value)}>

@@ -6,6 +6,21 @@ import { getSession, normPhone } from '../../../lib/auth';
 export const dynamic = 'force-dynamic';
 const err = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
 
+// Order IDs look like SC-8K4P2Q (SC- + 6 random uppercase alphanumerics).
+// Older orders keep their previous codes; tracking matches the stored code
+// exactly, so both formats keep working.
+async function newOrderCode() {
+  const existing = new Set((await all('orders')).map((o) => o.code));
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  for (let attempt = 0; attempt < 50; attempt++) {
+    let suffix = '';
+    for (let i = 0; i < 6; i++) suffix += alphabet[crypto.randomInt(alphabet.length)];
+    const code = `SC-${suffix}`;
+    if (!existing.has(code)) return code;
+  }
+  throw new Error('Could not generate a unique order code');
+}
+
 export async function POST(req) {
   await ensureSeed();
   const session = await getSession();
@@ -47,7 +62,7 @@ export async function POST(req) {
   const settings = await getSettings();
   const delivery = subtotal - discount >= settings.freeOver ? 0 : (zone === 'dhaka' ? settings.dhaka : settings.outside);
   const total = subtotal - discount + delivery;
-  const code = 'NOIR-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+  const code = await newOrderCode();
 
   const order = await insert('orders', {
     code, userId: user.id, customer: { name, phone, address, zone, username: user.username },

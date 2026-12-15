@@ -4,13 +4,31 @@ import Link from 'next/link';
 import Image from 'next/image';
 
 export const taka = (n) => '৳' + Number(n || 0).toLocaleString('en-IN');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 export async function api(url, body) {
-  const res = await fetch(url, body ? {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  } : undefined);
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Something went wrong');
-  return data;
+  // GETs are safe to retry (e.g. a deploy swapping instances mid-request,
+  // which used to surface as a raw "Failed to fetch" with 0 products).
+  // POSTs are never auto-retried: repeating one could duplicate an order.
+  const attempts = body ? 1 : 3;
+  let lastError = null;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    if (attempt > 0) await sleep(attempt === 1 ? 600 : 1500);
+    let res;
+    try {
+      res = await fetch(url, body ? {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      } : undefined);
+    } catch {
+      lastError = new Error('Could not load. Please check your connection and try again.');
+      continue;
+    }
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) return data;
+    lastError = new Error(data.error || 'Something went wrong. Please try again.');
+    if (res.status < 500) throw lastError;
+  }
+  throw lastError || new Error('Something went wrong. Please try again.');
 }
 
 const CartCtx = createContext(null);
@@ -58,12 +76,12 @@ export function Header() {
       <div className="topbar">100% ORIGINAL PERFUMES · CASH ON DELIVERY NATIONWIDE</div>
       <header className="site">
         <div className="wrap header-in">
-          <Link href="/" className="logo">SCENT<span>HABIT</span> NOIR</Link>
+          <Link href="/" className="logo">SCENT<span>HABIT</span></Link>
           <nav className="main">
             <Link href="/">Home</Link>
             <Link href="/shop">Shop</Link>
-            <Link href="/shop?cat=For Men">For Him</Link>
-            <Link href="/shop?cat=For Women">For Her</Link>
+            <Link href="/shop?cat=For%20Men">For Him</Link>
+            <Link href="/shop?cat=For%20Women">For Her</Link>
             <Link href="/shop?cat=Unisex">Unisex</Link>
             <Link href="/track">Track Order</Link>
           </nav>
@@ -83,14 +101,14 @@ export function Footer() {
         <div className="wrap">
           <div className="footer-grid">
             <div>
-              <div className="logo" style={{ fontSize: 20 }}>SCENT<span>HABIT</span> NOIR</div>
+              <div className="logo" style={{ fontSize: 20 }}>SCENT<span>HABIT</span></div>
               <p>Original perfume decants in Bangladesh — 3/5/10/15/30ml, hand-poured from the original bottle, sealed atomizer.</p>
             </div>
             <div>
               <h4>Shop</h4>
               <p><Link href="/shop">All Products</Link></p>
-              <p><Link href="/shop?cat=For Men">For Him</Link></p>
-              <p><Link href="/shop?cat=For Women">For Her</Link></p>
+              <p><Link href="/shop?cat=For%20Men">For Him</Link></p>
+              <p><Link href="/shop?cat=For%20Women">For Her</Link></p>
               <p><Link href="/shop?cat=Unisex">Unisex</Link></p>
             </div>
             <div>
@@ -109,7 +127,7 @@ export function Footer() {
             </div>
           </div>
           <div className="footer-bottom">
-            <span>© {new Date().getFullYear()} ScentHabit Noir — 100% original decants, COD nationwide.</span>
+            <span>© {new Date().getFullYear()} ScentHabit — 100% original decants, COD nationwide.</span>
             <Link href="/admin">Admin panel</Link>
           </div>
         </div>
@@ -157,10 +175,22 @@ export function ProductCard({ product }) {
 export function useShop() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError('');
     api('/api/shop').then(setData).catch((e) => setError(e.message));
   }, []);
-  return { data, error };
+  useEffect(() => { load(); }, [load]);
+  return { data, error, retry: load };
+}
+
+export function ShopError({ error, onRetry }) {
+  if (!error) return null;
+  return (
+    <div className="error" role="alert" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+      <span>{error}</span>
+      <button type="button" className="btn ghost" onClick={onRetry}>Retry</button>
+    </div>
+  );
 }
 
 export function SkeletonGrid({ count = 8 }) {

@@ -221,7 +221,7 @@ export default function Admin() {
               <form onSubmit={async (e) => { e.preventDefault(); await act({ action: 'saveCoupon', ...couponForm }, 'Coupon saved ✓'); setCouponForm({ code: '', percent: 10 }); }}
                 style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'end' }}>
                 <span style={{ flex: 1, minWidth: 140 }}><label>Code</label>
-                  <input required value={couponForm.code} onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value })} placeholder="NOIR10" /></span>
+                  <input required value={couponForm.code} onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value })} placeholder="SC10" /></span>
                 <span style={{ width: 110 }}><label>Percent %</label>
                   <input required type="number" min="1" max="90" value={couponForm.percent} onChange={(e) => setCouponForm({ ...couponForm, percent: e.target.value })} /></span>
                 <button className="btn">Save Coupon</button>
@@ -276,7 +276,7 @@ export default function Admin() {
         <div className="modal-bg" onClick={() => setInvoice(null)}>
           <div style={{ maxWidth: 560, width: '100%' }} onClick={(e) => e.stopPropagation()}>
             <div className="invoice">
-              <h2>ScentHabit Noir — Invoice</h2>
+              <h2>ScentHabit — Invoice</h2>
               <p>Order: <b>{invoice.code}</b> · {new Date(invoice.createdAt).toLocaleString()}</p>
               <p>{invoice.customer.name} · {invoice.customer.phone}<br />{invoice.customer.address} ({invoice.customer.zone})</p>
               <table>
@@ -291,7 +291,7 @@ export default function Admin() {
                   <tr><td><b>Total (Cash on Delivery)</b></td><td></td><td><b>{taka(invoice.total)}</b></td></tr>
                 </tbody>
               </table>
-              <p>WhatsApp: 01610844204 · Thank you for shopping with ScentHabit Noir.</p>
+              <p>WhatsApp: 01610844204 · Thank you for shopping with ScentHabit.</p>
             </div>
             <p style={{ display: 'flex', gap: 10, marginTop: 12 }}>
               <button className="btn" onClick={() => window.print()}>Print Invoice</button>

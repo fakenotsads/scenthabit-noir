@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ProductCard, SkeletonGrid, useShop } from './components';
+import { ProductCard, ShopError, SkeletonGrid, useShop } from './components';
 
 const CATEGORIES = [
   { label: 'For Him', cat: 'For Men', icon: '♂' },
@@ -12,7 +12,7 @@ const CATEGORIES = [
 const BRANDS = ['Lattafa', 'Armaf', 'Afnan', 'Rasasi'];
 
 export default function Home() {
-  const { data, error } = useShop();
+  const { data, error, retry } = useShop();
   const products = data?.products || [];
   const best = products.filter((p) => p.categories.includes('Best Sellers')).slice(0, 8);
   const fresh = products.filter((p) => p.categories.includes('New Arrivals')).slice(0, 8);
@@ -25,7 +25,7 @@ export default function Home() {
           sizes="100vw" className="hero-bg" aria-hidden="true" />
         <div className="wrap hero-in">
           <div className="hero-text fade-in">
-            <div className="hero-eyebrow">SCENTHABIT NOIR · BANGLADESH</div>
+            <div className="hero-eyebrow">SCENTHABIT · BANGLADESH</div>
             <h1>Original Perfumes,<br /><span>Decants from ৳90</span></h1>
             <p>Lattafa, Armaf, Afnan &amp; Rasasi — hand-poured decants in 3/5/10/15/30ml. Cash on Delivery anywhere in Bangladesh.</p>
             <div className="hero-cta">
@@ -49,7 +49,7 @@ export default function Home() {
         </div>
       </div>
       <div className="wrap">
-        {error && <div className="error">{error}</div>}
+        <ShopError error={error} onRetry={retry} />
         <section className="section fade-in">
           <h2>Shop by Category</h2>
           <p className="sub">Find your signature scent.</p>
