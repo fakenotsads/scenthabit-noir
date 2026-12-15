@@ -19,8 +19,40 @@ export async function GET() {
     all('orders'), all('products'), all('coupons'), all('carts'), all('users'), getSettings(),
   ]);
   const sorted = orders.sort((a, b) => b.createdAt - a.createdAt);
+  // Customer list for the admin CUSTOMERS tab. Only safe fields are exposed —
+  // never passwordHash or any other secret/internal field.
+  const customerUsers = users.filter((u) => u.role !== 'admin');
+  const byId = new Map(customerUsers.map((u) => [u.id, u]));
+  const byUsername = new Map(customerUsers.filter((u) => u.username).map((u) => [u.username, u]));
+  const byPhone = new Map(customerUsers.filter((u) => u.phone).map((u) => [u.phone, u]));
+  const ordersByCustomer = new Map(customerUsers.map((u) => [u.id, []]));
+  for (const o of sorted) {
+    const owner = byId.get(o.userId) || byUsername.get(o.customer?.username) || byPhone.get(o.customer?.phone);
+    if (owner) ordersByCustomer.get(owner.id).push(o);
+  }
+  const customers = customerUsers
+    .map((u) => {
+      const mine = ordersByCustomer.get(u.id) || [];
+      const last = mine[0] || null;
+      return {
+        id: u.id,
+        name: u.name || '',
+        username: u.username || '',
+        phone: u.phone || '',
+        email: u.email || '',
+        address: u.address || '',
+        createdAt: u.createdAt || null,
+        totalOrders: mine.length,
+        totalSpent: mine.filter((o) => o.status !== 'cancelled').reduce((s, o) => s + (o.total || 0), 0),
+        lastOrderCode: last?.code || '',
+        lastOrderAt: last?.createdAt || null,
+        lastOrderStatus: last?.status || '',
+      };
+    })
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   return NextResponse.json({
     orders: sorted,
+    customers,
     products,
     coupons,
     abandonedCarts: carts.filter((c) => c.items?.length).sort((a, b) => b.updatedAt - a.updatedAt),

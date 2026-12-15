@@ -17,6 +17,7 @@ export default function Admin() {
   const [productForm, setProductForm] = useState(null);
   const [couponForm, setCouponForm] = useState({ code: '', percent: 10 });
   const [settingsForm, setSettingsForm] = useState(null);
+  const [customerSearch, setCustomerSearch] = useState('');
 
   const load = useCallback(() => {
     api('/api/admin').then((d) => { setData(d); setSettingsForm(d.settings); }).catch((e) => setError(e.message));
@@ -89,7 +90,7 @@ export default function Admin() {
             <div className="stat"><b>{data.stats.products}</b><span>Products</span></div>
           </div>
           <div className="tabs">
-            {[['orders', `Orders${data.stats.newOrders ? ` (${data.stats.newOrders} new)` : ''}`], ['products', 'Products'], ['carts', `Abandoned Carts (${data.abandonedCarts.length})`], ['coupons', 'Coupons'], ['settings', 'Settings']].map(([k, label]) => (
+            {[['orders', `Orders${data.stats.newOrders ? ` (${data.stats.newOrders} new)` : ''}`], ['customers', `Customers (${(data.customers || []).length})`], ['products', 'Products'], ['carts', `Abandoned Carts (${data.abandonedCarts.length})`], ['coupons', 'Coupons'], ['settings', 'Settings']].map(([k, label]) => (
               <button key={k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{label}</button>
             ))}
           </div>
@@ -123,6 +124,60 @@ export default function Admin() {
               </table>
             </div>
           )}
+
+          {tab === 'customers' && (() => {
+            const q = customerSearch.trim().toLowerCase();
+            const allCustomers = data.customers || [];
+            const shown = q
+              ? allCustomers.filter((c) => [c.name, c.username, c.phone].some((v) => String(v || '').toLowerCase().includes(q)))
+              : allCustomers;
+            return (
+              <>
+                <p style={{ marginBottom: 12 }}>
+                  <input value={customerSearch} onChange={(e) => setCustomerSearch(e.target.value)}
+                    placeholder="Search by name, username or phone…" style={{ maxWidth: 420 }} />
+                </p>
+                <div className="table-scroll panel">
+                  <table>
+                    <thead><tr><th>Customer</th><th>Phone</th><th>Joined</th><th>Orders</th><th>Total spent</th><th>Last order</th><th>Contact</th></tr></thead>
+                    <tbody>
+                      {shown.map((c) => (
+                        <tr key={c.id}>
+                          <td>
+                            <b>{c.name || '—'}</b>{c.username ? <><br /><small>@{c.username}</small></> : null}
+                            {c.email ? <><br /><small>{c.email}</small></> : null}
+                            {c.address ? <><br /><small>{c.address}</small></> : null}
+                          </td>
+                          <td>{c.phone || '—'}</td>
+                          <td>{c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '—'}</td>
+                          <td>{c.totalOrders}</td>
+                          <td>{taka(c.totalSpent)}</td>
+                          <td>{c.lastOrderCode
+                            ? <><b>{c.lastOrderCode}</b><br /><small>{new Date(c.lastOrderAt).toLocaleDateString()} · {c.lastOrderStatus}</small></>
+                            : '—'}</td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            {c.phone && (
+                              <>
+                                <a className="btn dark" style={{ padding: '6px 11px' }} href={`tel:+88${c.phone}`}>Call</a>{' '}
+                                <a className="btn dark" style={{ padding: '6px 11px' }} target="_blank" rel="noreferrer"
+                                  href={`https://wa.me/88${c.phone}`}>WhatsApp</a>
+                              </>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                      {allCustomers.length === 0 && (
+                        <tr><td colSpan={7}>No customers yet. When someone registers on the shop, they will appear here.</td></tr>
+                      )}
+                      {allCustomers.length > 0 && shown.length === 0 && (
+                        <tr><td colSpan={7}>No customers match “{customerSearch}”.</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            );
+          })()}
 
           {tab === 'products' && (
             <>
