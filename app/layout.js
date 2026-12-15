@@ -1,5 +1,6 @@
 import './globals.css';
 import { CartProvider, Header, Footer } from './components';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 
 export const metadata = {
   title: 'ScentHabit Noir — Original Perfume Decants in Bangladesh',
@@ -15,6 +16,7 @@ export default function RootLayout({ children }) {
           <main>{children}</main>
           <Footer />
         </CartProvider>
+        <SpeedInsights />
       </body>
     </html>
   );
