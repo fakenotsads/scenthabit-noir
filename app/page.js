@@ -9,7 +9,7 @@ const CATEGORIES = [
   { label: 'Unisex', cat: 'Unisex', icon: '◆' },
   { label: 'Best Sellers', cat: 'Best Sellers', icon: '★' },
 ];
-const BRANDS = ['Rasasi', 'Armaf', 'Khadlaj', 'Lattafa'];
+const BRANDS = ['Rasasi', 'Armaf', 'Khadlaj', 'Lattafa', 'French Avenue'];
 
 export default function Home() {
   const { data, error, retry } = useShop();

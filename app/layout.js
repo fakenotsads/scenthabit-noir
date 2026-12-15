@@ -34,7 +34,7 @@ export const metadata = {
     template: '%s | ScentHabit',
   },
   description:
-    'Premium 100% original perfume decants in Bangladesh — Rasasi, Armaf, Khadlaj & Lattafa in 3/5/10/15/30ml, from ৳185. Cash on Delivery nationwide, Dhaka ৳70 / outside ৳130.',
+    'Premium 100% original perfume decants in Bangladesh — Rasasi, Armaf, Khadlaj, Lattafa & French Avenue in 3/5/10/15/30ml, from ৳185. Cash on Delivery nationwide, Dhaka ৳70 / outside ৳130.',
   keywords: [
     'perfume decant Bangladesh', 'original perfume decant', 'Lattafa decant', 'Armaf decant',
     'Rasasi Hawas decant', 'Khadlaj decant', 'Armaf decant', 'perfume Dhaka', 'ScentHabit',
