@@ -228,3 +228,30 @@ input,select,textarea{border-radius:2px}
   .section{padding:32px 0}
   .section-tight{padding:6px 0 2px}
 }
+
+/* admin product editor cards (screenshot style) */
+.prod-list{display:flex;flex-direction:column;gap:14px}
+.prod-row{background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:14px 16px;display:flex;gap:14px;align-items:center}
+.prod-thumb{width:64px;height:64px;object-fit:contain;background:#101012;flex:none}
+.prod-head{flex:1;min-width:0}
+.prod-brand{font-size:11px;font-weight:800;letter-spacing:.22em;color:var(--gold);text-transform:uppercase}
+.prod-name{font-family:var(--font-display),var(--font-sans),sans-serif;font-size:21px;font-weight:700;letter-spacing:.02em;line-height:1.15;margin:2px 0 4px}
+.prod-meta{color:var(--muted);font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.prod-meta b{color:var(--gold2)}
+.live-badge{font-size:11px;font-weight:800;letter-spacing:.12em;color:#6fce8b;border:1px solid #2e6b3e;padding:2px 8px}
+.hidden-badge{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--red);border:1px solid #6b2e2e;padding:2px 8px}
+.prod-edit{background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:20px}
+.prod-edit label{text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:700}
+.prod-edit .check{text-transform:uppercase;letter-spacing:.06em;font-weight:800;font-size:14px}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.price-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:0 14px}
+.btn.delete-outline{background:transparent;border:1px solid #6b2e2e;color:#e08a8a}
+.btn.delete-outline:hover{background:#2a1414;transform:none}
+.prod-badge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2);border:1px solid var(--gold);padding:2px 7px;align-self:flex-start}
+@media(max-width:560px){
+  .field-grid{grid-template-columns:1fr}
+  .prod-row{padding:12px}
+  .prod-thumb{width:52px;height:52px}
+  .prod-name{font-size:18px}
+  .prod-edit{padding:16px 14px}
+}

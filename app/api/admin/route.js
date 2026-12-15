@@ -85,15 +85,29 @@ export async function POST(req) {
 
   if (action === 'saveProduct') {
     const p = body.product || {};
-    const sizes = [3, 5, 10, 15, 30].map((ml) => ({
-      ml, price: Math.max(0, Number(p.prices?.[ml]) || 0),
-    })).filter((s) => s.price > 0);
-    if (!String(p.name || '').trim() || !sizes.length) return err('Product name and at least one size price required');
+    if (!String(p.name || '').trim()) return err('Product name required');
+    const sizes = [];
+    for (const ml of [3, 5, 10, 15, 30]) {
+      const raw = p.prices?.[ml];
+      if (raw === '' || raw === null || raw === undefined) continue;
+      const price = Number(raw);
+      if (!Number.isFinite(price) || price < 0) return err(`Invalid price for ${ml}ml — enter a number 0 or more`);
+      if (price > 0) sizes.push({ ml, price });
+    }
+    if (!sizes.length) return err('At least one size price required');
+    const stockMl = p.stockMl === '' || p.stockMl === null || p.stockMl === undefined
+      ? 0 : Number(p.stockMl);
+    if (!Number.isFinite(stockMl) || stockMl < 0) return err('Invalid stock — enter ml as a number 0 or more');
+    const existing = p.id ? await findOne('products', (x) => x.id === p.id) : null;
+    if (p.id && !existing) return err('Product not found', 404);
     const data = {
-      name: String(p.name).trim(), brand: String(p.brand || '').trim() || 'ScentHabit',
-      categories: Array.isArray(p.categories) ? p.categories : [],
-      description: String(p.description || ''), image: String(p.image || ''),
-      sizes, stockMl: Math.max(0, Number(p.stockMl) || 0), active: p.active !== false,
+      name: String(p.name).trim(),
+      brand: String(p.brand || '').trim() || existing?.brand || 'ScentHabit',
+      categories: Array.isArray(p.categories) ? p.categories : (existing?.categories || []),
+      description: p.description !== undefined ? String(p.description) : (existing?.description || ''),
+      image: p.image !== undefined ? String(p.image) : (existing?.image || ''),
+      badge: String(p.badge || '').trim().slice(0, 40),
+      sizes, stockMl, active: p.active !== false,
     };
     if (p.id) return NextResponse.json({ product: await update('products', p.id, data) });
     const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36);
@@ -101,6 +115,9 @@ export async function POST(req) {
   }
 
   if (action === 'deleteProduct') {
+    const existing = await findOne('products', (x) => x.id === body.id);
+    if (!existing) return err('Product not found', 404);
+    // Orders keep their own item snapshots, so deleting never breaks past orders.
     await remove('products', body.id);
     return NextResponse.json({ ok: true });
   }

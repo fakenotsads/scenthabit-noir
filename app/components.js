@@ -156,6 +156,7 @@ export function ProductCard({ product }) {
           sizes="(max-width:760px) 50vw, 260px" />
       </Link>
       <div className="body">
+        {product.badge && <span className="prod-badge">{product.badge}</span>}
         <div className="brand">{product.brand}</div>
         <Link href={`/product/${product.slug}`}><h3>{product.name}</h3></Link>
         <div className="sizes">

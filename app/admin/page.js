@@ -18,6 +18,8 @@ export default function Admin() {
   const [couponForm, setCouponForm] = useState({ code: '', percent: 10 });
   const [settingsForm, setSettingsForm] = useState(null);
   const [customerSearch, setCustomerSearch] = useState('');
+  const [productSearch, setProductSearch] = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState(null); // product to delete
 
   const load = useCallback(() => {
     api('/api/admin').then((d) => { setData(d); setSettingsForm(d.settings); }).catch((e) => setError(e.message));
@@ -58,8 +60,8 @@ export default function Admin() {
 
   const act = async (body, okMsg) => {
     setError(''); setMsg('');
-    try { await api('/api/admin', body); setMsg(okMsg); load(); }
-    catch (e) { setError(e.message); }
+    try { await api('/api/admin', body); setMsg(okMsg); load(); return true; }
+    catch (e) { setError(e.message); return false; }
   };
 
   const applyStatus = async () => {
@@ -68,10 +70,31 @@ export default function Admin() {
     await act({ action: 'setStatus', orderId: order.id, status }, `Order ${order.code} → ${status}`);
   };
 
+  const categoryLabel = (p) => {
+    const cats = p.categories || [];
+    const labels = [
+      cats.includes('For Men') && 'For Him',
+      cats.includes('For Women') && 'For Her',
+      cats.includes('Unisex') && 'Unisex',
+    ].filter(Boolean);
+    return labels.join(' / ') || cats[0] || '—';
+  };
+
+  const derivedBadge = (p) => (p.badge !== undefined
+    ? p.badge
+    : (p.categories?.includes('Best Sellers') ? 'Bestseller'
+      : p.categories?.includes('New Arrivals') ? 'New Arrival' : ''));
+
   const editProduct = (p) => setProductForm({
-    id: p.id, name: p.name, brand: p.brand, description: p.description, image: p.image,
-    categories: p.categories, stockMl: p.stockMl, active: p.active !== false,
-    prices: Object.fromEntries([3, 5, 10, 15, 30].map((ml) => [ml, p.sizes.find((s) => s.ml === ml)?.price || ''])),
+    id: p.id, name: p.name, brand: p.brand, description: p.description || '', image: p.image || '',
+    categories: p.categories || [], stockMl: p.stockMl ?? 0, active: p.active !== false,
+    badge: derivedBadge(p),
+    prices: Object.fromEntries([3, 5, 10, 15, 30].map((ml) => [ml, p.sizes.find((s) => s.ml === ml)?.price ?? ''])),
+  });
+
+  const blankProduct = () => setProductForm({
+    name: '', brand: '', description: '', image: '', categories: [], stockMl: 300,
+    active: true, badge: '', prices: { 3: '', 5: '', 10: '', 15: '', 30: '' },
   });
 
   return (
@@ -179,76 +202,143 @@ export default function Admin() {
             );
           })()}
 
-          {tab === 'products' && (
-            <>
-              <p style={{ marginBottom: 12 }}>
-                <button className="btn" onClick={() => setProductForm({ name: '', brand: '', description: '', image: '', categories: [], stockMl: 300, active: true, prices: { 3: '', 5: '', 10: '', 15: '', 30: '' } })}>
-                  + Add Product
-                </button>
-              </p>
-              {productForm && (
-                <form className="panel" style={{ marginBottom: 16 }} onSubmit={async (e) => {
-                  e.preventDefault();
-                  await act({ action: 'saveProduct', product: productForm }, 'Product saved ✓');
+          {tab === 'products' && (() => {
+            const q = productSearch.trim().toLowerCase();
+            const shown = q
+              ? data.products.filter((p) => [p.name, p.brand, categoryLabel(p)]
+                .some((v) => String(v || '').toLowerCase().includes(q)))
+              : data.products;
+            const liveCount = data.products.filter((p) => p.active !== false).length;
+
+            const productEditor = (p) => (
+              <form className="prod-edit" key={`edit-${p?.id || 'new'}`} onSubmit={async (e) => {
+                e.preventDefault();
+                if (await act({ action: 'saveProduct', product: productForm }, 'Product saved ✓')) {
                   setProductForm(null);
-                }}>
-                  <h3>{productForm.id ? 'Edit' : 'Add'} Product</h3>
-                  <label>Name</label>
-                  <input required value={productForm.name} onChange={(e) => setProductForm({ ...productForm, name: e.target.value })} />
-                  <label>Brand</label>
-                  <input value={productForm.brand} onChange={(e) => setProductForm({ ...productForm, brand: e.target.value })} />
-                  <label>Description</label>
-                  <textarea rows={2} value={productForm.description} onChange={(e) => setProductForm({ ...productForm, description: e.target.value })} />
-                  <label>Image URL / path</label>
-                  <input value={productForm.image} onChange={(e) => setProductForm({ ...productForm, image: e.target.value })} placeholder="/products/…" />
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(100px,1fr))', gap: 10 }}>
-                    {[3, 5, 10, 15, 30].map((ml) => (
-                      <span key={ml}>
-                        <label>{ml}ml price ৳</label>
-                        <input type="number" min="0" value={productForm.prices[ml]}
-                          onChange={(e) => setProductForm({ ...productForm, prices: { ...productForm.prices, [ml]: e.target.value } })} />
-                      </span>
-                    ))}
-                    <span>
-                      <label>Stock (ml)</label>
-                      <input type="number" min="0" value={productForm.stockMl}
-                        onChange={(e) => setProductForm({ ...productForm, stockMl: e.target.value })} />
-                    </span>
+                }
+              }}>
+                <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+                  {productForm.image && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="prod-thumb" src={productForm.image} alt={productForm.name} />
+                  )}
+                  <div className="prod-head">
+                    <div className="prod-brand">{productForm.brand || 'Brand'}</div>
+                    <div className="prod-name">{productForm.name || 'New product'}</div>
+                    <div className="prod-meta">
+                      <span>{p ? categoryLabel(p) : 'New'} · Stock <b>{productForm.stockMl || 0}ml</b></span>
+                      {productForm.active
+                        ? <span className="live-badge">LIVE</span>
+                        : <span className="hidden-badge">HIDDEN</span>}
+                    </div>
+                    <label className="check" style={{ margin: '10px 0 0' }}>
+                      <input type="checkbox" checked={productForm.active}
+                        onChange={(e) => setProductForm({ ...productForm, active: e.target.checked })} />
+                      Active in shop
+                    </label>
                   </div>
-                  <label className="check">
-                    <input type="checkbox" checked={productForm.active} onChange={(e) => setProductForm({ ...productForm, active: e.target.checked })} />
-                    Active (visible in shop)
-                  </label>
-                  <p style={{ display: 'flex', gap: 10 }}>
-                    <button className="btn">Save Product</button>
-                    <button type="button" className="btn dark" onClick={() => setProductForm(null)}>Cancel</button>
-                  </p>
-                </form>
-              )}
-              <div className="table-scroll panel">
-                <table>
-                  <thead><tr><th>Product</th><th>Brand</th><th>5ml</th><th>Stock</th><th>Active</th><th></th></tr></thead>
-                  <tbody>
-                    {data.products.map((p) => (
-                      <tr key={p.id}>
-                        <td><b>{p.name}</b></td><td>{p.brand}</td>
-                        <td>{taka(p.sizes.find((s) => s.ml === 5)?.price)}</td>
-                        <td style={{ color: p.stockMl < 50 ? 'var(--red)' : undefined }}>{p.stockMl}ml{p.stockMl < 50 ? ' ⚠' : ''}</td>
-                        <td>{p.active === false ? 'No' : 'Yes'}</td>
-                        <td style={{ whiteSpace: 'nowrap' }}>
-                          <button className="btn dark" style={{ padding: '6px 11px' }} onClick={() => editProduct(p)}>Edit</button>{' '}
-                          <button className="btn red" style={{ padding: '6px 11px' }}
-                            onClick={() => { if (window.confirm(`Delete ${p.name}?`)) act({ action: 'deleteProduct', id: p.id }, 'Product deleted'); }}>
-                            Delete
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
+                </div>
+                <div className="field-grid">
+                  <span>
+                    <label>Brand</label>
+                    <input value={productForm.brand}
+                      onChange={(e) => setProductForm({ ...productForm, brand: e.target.value })} />
+                  </span>
+                  <span>
+                    <label>Name</label>
+                    <input required value={productForm.name}
+                      onChange={(e) => setProductForm({ ...productForm, name: e.target.value })} />
+                  </span>
+                </div>
+                <div className="price-grid">
+                  {[3, 5, 10, 15, 30].map((ml) => (
+                    <span key={ml}>
+                      <label>{ml}ml price ৳</label>
+                      <input type="number" min="0" step="1" value={productForm.prices[ml]}
+                        onChange={(e) => setProductForm({
+                          ...productForm, prices: { ...productForm.prices, [ml]: e.target.value },
+                        })} />
+                    </span>
+                  ))}
+                </div>
+                <div className="field-grid">
+                  <span>
+                    <label>Stock (ml)</label>
+                    <input type="number" min="0" step="1" value={productForm.stockMl}
+                      onChange={(e) => setProductForm({ ...productForm, stockMl: e.target.value })} />
+                  </span>
+                  <span>
+                    <label>Badge</label>
+                    <input value={productForm.badge} maxLength={40} placeholder="Bestseller"
+                      onChange={(e) => setProductForm({ ...productForm, badge: e.target.value })} />
+                  </span>
+                </div>
+                <details style={{ marginTop: 14 }}>
+                  <summary style={{ color: 'var(--muted)', cursor: 'pointer', fontSize: 13 }}>
+                    Description &amp; image
+                  </summary>
+                  <label>Description</label>
+                  <textarea rows={2} value={productForm.description}
+                    onChange={(e) => setProductForm({ ...productForm, description: e.target.value })} />
+                  <label>Image URL / path</label>
+                  <input value={productForm.image} placeholder="/products/…"
+                    onChange={(e) => setProductForm({ ...productForm, image: e.target.value })} />
+                </details>
+                <p style={{ display: 'flex', gap: 10, marginTop: 20, flexWrap: 'wrap' }}>
+                  <button className="btn">Save Product</button>
+                  {p && (
+                    <button type="button" className="btn delete-outline"
+                      onClick={() => setDeleteConfirm(p)}>Delete</button>
+                  )}
+                  <button type="button" className="btn dark" onClick={() => setProductForm(null)}>Cancel</button>
+                </p>
+              </form>
+            );
+
+            return (
+              <>
+                <p style={{ marginBottom: 12, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <input value={productSearch} onChange={(e) => setProductSearch(e.target.value)}
+                    placeholder="Search products by name or brand…" style={{ maxWidth: 420, flex: 1, minWidth: 200 }} />
+                  <button className="btn" onClick={blankProduct}>+ Add Product</button>
+                  <span style={{ color: 'var(--muted)', fontSize: 13 }}>
+                    {data.products.length} products · {liveCount} live
+                  </span>
+                </p>
+                {productForm && !productForm.id && (
+                  <div style={{ marginBottom: 14 }}>{productEditor(null)}</div>
+                )}
+                <div className="prod-list">
+                  {shown.map((p) => (
+                    productForm?.id === p.id ? productEditor(p) : (
+                      <div className="prod-row" key={p.id}>
+                        {p.image && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img className="prod-thumb" src={p.image} alt={p.name} loading="lazy" />
+                        )}
+                        <div className="prod-head">
+                          <div className="prod-brand">{p.brand}</div>
+                          <div className="prod-name">{p.name}</div>
+                          <div className="prod-meta">
+                            <span>{categoryLabel(p)} · Stock <b>{p.stockMl}ml</b>
+                              {p.stockMl < 50 ? ' ⚠' : ''} · 5ml {taka(p.sizes.find((s) => s.ml === 5)?.price)}</span>
+                            {p.active === false
+                              ? <span className="hidden-badge">HIDDEN</span>
+                              : <span className="live-badge">LIVE</span>}
+                          </div>
+                        </div>
+                        <button className="btn dark" style={{ padding: '9px 16px' }}
+                          onClick={() => editProduct(p)}>Edit</button>
+                      </div>
+                    )
+                  ))}
+                  {shown.length === 0 && (
+                    <div className="panel">No products match “{productSearch}”.</div>
+                  )}
+                </div>
+              </>
+            );
+          })()}
 
           {tab === 'carts' && (
             <div className="table-scroll panel">
@@ -322,6 +412,28 @@ export default function Admin() {
             <div className="actions">
               <button className="btn dark" onClick={() => setConfirm(null)}>Cancel</button>
               <button className={`btn ${confirm.status === 'cancelled' ? 'red' : ''}`} onClick={applyStatus}>Confirm</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteConfirm && (
+        <div className="modal-bg" onClick={() => setDeleteConfirm(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Are you sure?</h3>
+            <p>
+              Delete <b>{deleteConfirm.name}</b> from the shop? This can&apos;t be undone.
+              Past orders keep their items as they were.
+            </p>
+            <div className="actions">
+              <button className="btn dark" onClick={() => setDeleteConfirm(null)}>Cancel</button>
+              <button className="btn red" onClick={async () => {
+                const p = deleteConfirm;
+                setDeleteConfirm(null);
+                if (await act({ action: 'deleteProduct', id: p.id }, 'Product deleted')) {
+                  setProductForm(null);
+                }
+              }}>Delete</button>
             </div>
           </div>
         </div>
