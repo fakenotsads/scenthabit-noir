@@ -240,6 +240,11 @@ input,select,textarea{border-radius:2px}
 .prod-meta b{color:var(--gold2)}
 .live-badge{font-size:11px;font-weight:800;letter-spacing:.12em;color:#6fce8b;border:1px solid #2e6b3e;padding:2px 8px}
 .hidden-badge{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--red);border:1px solid #6b2e2e;padding:2px 8px}
+.stockout-badge{font-size:11px;font-weight:800;letter-spacing:.12em;color:#f0b04a;border:1px solid #7a5a1e;padding:2px 8px}
+.prod-group-head{font-family:var(--font-display),var(--font-sans),sans-serif;font-size:15px;font-weight:700;letter-spacing:.18em;margin-top:10px}
+.prod-group-head.group-0{color:#6fce8b}
+.prod-group-head.group-1{color:#f0b04a}
+.prod-group-head.group-2{color:var(--red)}
 .prod-edit{background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:20px}
 .prod-edit label{text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:700}
 .prod-edit .check{text-transform:uppercase;letter-spacing:.06em;font-weight:800;font-size:14px}

@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, taka, useCart } from '../components';
 
@@ -203,12 +203,29 @@ export default function Admin() {
           })()}
 
           {tab === 'products' && (() => {
+            // Sad's order: LIVE on top, then STOCK OUT, then HIDDEN.
+            // Within each group: brand + name A–Z.
+            const groupOf = (p) => (p.active === false ? 2 : (Number(p.stockMl) > 0 ? 0 : 1));
+            const byGroupThenName = (a, b) => groupOf(a) - groupOf(b)
+              || `${a.brand} ${a.name}`.localeCompare(`${b.brand} ${b.name}`);
             const q = productSearch.trim().toLowerCase();
-            const shown = q
+            const shown = (q
               ? data.products.filter((p) => [p.name, p.brand, categoryLabel(p)]
                 .some((v) => String(v || '').toLowerCase().includes(q)))
-              : data.products;
-            const liveCount = data.products.filter((p) => p.active !== false).length;
+              : [...data.products]).sort(byGroupThenName);
+            const groups = [
+              { key: 0, label: 'LIVE' },
+              { key: 1, label: 'STOCK OUT' },
+              { key: 2, label: 'HIDDEN' },
+            ].map((g) => ({ ...g, items: shown.filter((p) => groupOf(p) === g.key) }));
+            const liveCount = data.products.filter((p) => groupOf(p) === 0).length;
+            const stockOutCount = data.products.filter((p) => groupOf(p) === 1).length;
+            const hiddenCount = data.products.filter((p) => groupOf(p) === 2).length;
+            const stateBadge = (active, stockMl) => (!active
+              ? <span className="hidden-badge">HIDDEN</span>
+              : Number(stockMl) > 0
+                ? <span className="live-badge">LIVE</span>
+                : <span className="stockout-badge">STOCK OUT</span>);
 
             const productEditor = (p) => (
               <form className="prod-edit" key={`edit-${p?.id || 'new'}`} onSubmit={async (e) => {
@@ -227,9 +244,7 @@ export default function Admin() {
                     <div className="prod-name">{productForm.name || 'New product'}</div>
                     <div className="prod-meta">
                       <span>{p ? categoryLabel(p) : 'New'} · Stock <b>{productForm.stockMl || 0}ml</b></span>
-                      {productForm.active
-                        ? <span className="live-badge">LIVE</span>
-                        : <span className="hidden-badge">HIDDEN</span>}
+                      {stateBadge(productForm.active, productForm.stockMl)}
                     </div>
                     <label className="check" style={{ margin: '10px 0 0' }}>
                       <input type="checkbox" checked={productForm.active}
@@ -303,34 +318,40 @@ export default function Admin() {
                   <button className="btn" onClick={blankProduct}>+ Add Product</button>
                   <span style={{ color: 'var(--muted)', fontSize: 13 }}>
                     {data.products.length} products · {liveCount} live
+                    {stockOutCount > 0 ? ` · ${stockOutCount} stock out` : ''} · {hiddenCount} hidden
                   </span>
                 </p>
                 {productForm && !productForm.id && (
                   <div style={{ marginBottom: 14 }}>{productEditor(null)}</div>
                 )}
                 <div className="prod-list">
-                  {shown.map((p) => (
-                    productForm?.id === p.id ? productEditor(p) : (
-                      <div className="prod-row" key={p.id}>
-                        {p.image && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img className="prod-thumb" src={p.image} alt={p.name} loading="lazy" />
-                        )}
-                        <div className="prod-head">
-                          <div className="prod-brand">{p.brand}</div>
-                          <div className="prod-name">{p.name}</div>
-                          <div className="prod-meta">
-                            <span>{categoryLabel(p)} · Stock <b>{p.stockMl}ml</b>
-                              {p.stockMl < 50 ? ' ⚠' : ''} · 5ml {taka(p.sizes.find((s) => s.ml === 5)?.price)}</span>
-                            {p.active === false
-                              ? <span className="hidden-badge">HIDDEN</span>
-                              : <span className="live-badge">LIVE</span>}
-                          </div>
-                        </div>
-                        <button className="btn dark" style={{ padding: '9px 16px' }}
-                          onClick={() => editProduct(p)}>Edit</button>
+                  {groups.filter((g) => g.items.length > 0).map((g) => (
+                    <Fragment key={g.key}>
+                      <div className={`prod-group-head group-${g.key}`}>
+                        {g.label} — {g.items.length}
                       </div>
-                    )
+                      {g.items.map((p) => (
+                        productForm?.id === p.id ? productEditor(p) : (
+                          <div className="prod-row" key={p.id}>
+                            {p.image && (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img className="prod-thumb" src={p.image} alt={p.name} loading="lazy" />
+                            )}
+                            <div className="prod-head">
+                              <div className="prod-brand">{p.brand}</div>
+                              <div className="prod-name">{p.name}</div>
+                              <div className="prod-meta">
+                                <span>{categoryLabel(p)} · Stock <b>{p.stockMl}ml</b>
+                                  {p.stockMl < 50 ? ' ⚠' : ''} · 5ml {taka(p.sizes.find((s) => s.ml === 5)?.price)}</span>
+                                {stateBadge(p.active !== false, p.stockMl)}
+                              </div>
+                            </div>
+                            <button className="btn dark" style={{ padding: '9px 16px' }}
+                              onClick={() => editProduct(p)}>Edit</button>
+                          </div>
+                        )
+                      ))}
+                    </Fragment>
                   ))}
                   {shown.length === 0 && (
                     <div className="panel">No products match “{productSearch}”.</div>
