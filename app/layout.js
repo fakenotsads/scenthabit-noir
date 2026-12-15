@@ -1,5 +1,6 @@
 import './globals.css';
 import { CartProvider, Header, Footer } from './components';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 
 export const SITE_URL = 'https://scenthabit-noir.vercel.app';
 
@@ -58,6 +59,7 @@ export default function RootLayout({ children }) {
           <main>{children}</main>
           <Footer />
         </CartProvider>
+        <SpeedInsights />
       </body>
     </html>
   );
