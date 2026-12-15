@@ -19,7 +19,9 @@ export default function Home() {
   const count = (cat) => products.filter((p) => p.categories.includes(cat)).length;
   const cheapest = products.length ? Math.min(...products.flatMap((p) => p.sizes.map((s) => s.price))) : 185;
   const brands = data ? [...new Set(products.map((p) => p.brand))] : BRANDS;
-  const categories = data ? CATEGORIES.filter((c) => count(c.cat) > 0) : CATEGORIES;
+  const categories = data
+    ? CATEGORIES.filter((c) => count(c.cat) > 0)
+    : CATEGORIES.filter((c) => c.cat !== 'For Women');
   const brandCount = (b) => products.filter((p) => p.brand === b).length;
   return (
     <>
