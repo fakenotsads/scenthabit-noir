@@ -1,6 +1,29 @@
 import './globals.css';
+import { Archivo, Oswald, Hind_Siliguri } from 'next/font/google';
 import { CartProvider, Header, Footer } from './components';
-import { SpeedInsights } from '@vercel/speed-insights/next';
+
+// Same type system as the owner's reference design: Archivo body/UI +
+// Oswald uppercase display for headings/logo, self-hosted by next/font.
+const archivo = Archivo({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-sans',
+  display: 'swap',
+});
+const oswald = Oswald({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-display',
+  display: 'swap',
+});
+// Archivo/Oswald have no Bengali glyphs, so the taka sign ৳ (U+09F3) falls
+// back to Hind Siliguri (Bengali subset) instead of an unmatched system font.
+const hindSiliguri = Hind_Siliguri({
+  subsets: ['bengali'],
+  weight: ['400', '600', '700'],
+  variable: '--font-bengali',
+  display: 'swap',
+});
 
 export const SITE_URL = 'https://scenthabit-noir.vercel.app';
 
@@ -51,7 +74,7 @@ const orgJsonLd = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${archivo.variable} ${oswald.variable} ${hindSiliguri.variable}`}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
         <CartProvider>
@@ -59,7 +82,6 @@ export default function RootLayout({ children }) {
           <main>{children}</main>
           <Footer />
         </CartProvider>
-        <SpeedInsights />
       </body>
     </html>
   );

@@ -1,7 +1,7 @@
 'use client';
 import { Suspense, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ProductCard, useShop } from '../components';
+import { ProductCard, SkeletonGrid, useShop } from '../components';
 
 const CATS = ['All', 'Best Sellers', 'New Arrivals', 'For Men', 'For Women', 'Unisex'];
 
@@ -51,7 +51,7 @@ function ShopInner() {
           <button key={c} className={`chip ${cat === c ? 'on' : ''}`} onClick={() => { setCat(c); setShown(24); }}>{c}</button>
         ))}
       </div>
-      {!data && !error && <p>Loading…</p>}
+      {!data && !error && <SkeletonGrid count={12} />}
       {data && list.length === 0 && <p>No perfumes match your search.</p>}
       <div className="grid">
         {list.slice(0, shown).map((p) => <ProductCard key={p.id} product={p} />)}
@@ -66,5 +66,5 @@ function ShopInner() {
 }
 
 export default function Shop() {
-  return <Suspense fallback={<div className="wrap section">Loading…</div>}><ShopInner /></Suspense>;
+  return <Suspense fallback={<div className="wrap section"><h2>Shop</h2><SkeletonGrid count={12} /></div>}><ShopInner /></Suspense>;
 }
