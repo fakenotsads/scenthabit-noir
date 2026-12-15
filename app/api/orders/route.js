@@ -1,0 +1,76 @@
+import { NextResponse } from 'next/server';
+import crypto from 'crypto';
+import { all, findOne, insert, update, ensureSeed, getSettings } from '../../../lib/db';
+import { getSession, normPhone } from '../../../lib/auth';
+
+export const dynamic = 'force-dynamic';
+const err = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
+
+export async function POST(req) {
+  await ensureSeed();
+  const session = await getSession();
+  if (!session) return err('Please login or register to place an order', 401);
+  const user = await findOne('users', (u) => u.id === session.uid);
+  if (!user) return err('Please login again', 401);
+  const body = await req.json().catch(() => ({}));
+  const items = Array.isArray(body.items) ? body.items : [];
+  if (!items.length) return err('Cart is empty');
+  const name = String(body.name || user.name || '').trim();
+  const phone = normPhone(body.phone || user.phone);
+  const address = String(body.address || '').trim();
+  const zone = body.zone === 'outside' ? 'outside' : 'dhaka';
+  if (!name || !/^01\d{9}$/.test(phone) || !address) return err('Name, valid phone and address are required');
+
+  const products = await all('products');
+  const lines = [];
+  let subtotal = 0;
+  for (const item of items) {
+    const p = products.find((x) => x.id === item.productId || x.slug === item.slug);
+    if (!p || p.active === false) return err('A product in your cart is unavailable');
+    const size = p.sizes.find((s) => s.ml === Number(item.ml));
+    if (!size) return err(`Size unavailable for ${p.name}`);
+    const qty = Math.max(1, Math.min(20, Number(item.qty) || 1));
+    if ((p.stockMl ?? 0) < size.ml * qty) return err(`${p.name} is out of stock for that size`);
+    lines.push({ productId: p.id, slug: p.slug, name: p.name, brand: p.brand, image: p.image, ml: size.ml, qty, price: size.price });
+    subtotal += size.price * qty;
+  }
+
+  let discount = 0;
+  let couponCode = '';
+  if (body.coupon) {
+    const coupon = await findOne('coupons', (c) => c.code === String(body.coupon).toUpperCase() && c.active !== false);
+    if (!coupon) return err('Invalid coupon code');
+    discount = Math.round((subtotal * coupon.percent) / 100);
+    couponCode = coupon.code;
+  }
+
+  const settings = await getSettings();
+  const delivery = subtotal - discount >= settings.freeOver ? 0 : (zone === 'dhaka' ? settings.dhaka : settings.outside);
+  const total = subtotal - discount + delivery;
+  const code = 'NOIR-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+
+  const order = await insert('orders', {
+    code, userId: user.id, customer: { name, phone, address, zone, username: user.username },
+    items: lines, subtotal, discount, couponCode, delivery, total,
+    payment: 'Cash on Delivery', status: 'placed', createdAt: Date.now(),
+  });
+
+  for (const line of lines) {
+    const p = products.find((x) => x.id === line.productId);
+    await update('products', p.id, { stockMl: Math.max(0, (p.stockMl ?? 0) - line.ml * line.qty) });
+  }
+  const cart = await findOne('carts', (c) => c.userId === user.id);
+  if (cart) await update('carts', cart.id, { items: [], total: 0, updatedAt: Date.now() });
+
+  return NextResponse.json({ order });
+}
+
+export async function GET() {
+  await ensureSeed();
+  const session = await getSession();
+  if (!session) return err('Please login first', 401);
+  const orders = (await all('orders'))
+    .filter((o) => o.userId === session.uid)
+    .sort((a, b) => b.createdAt - a.createdAt);
+  return NextResponse.json({ orders });
+}

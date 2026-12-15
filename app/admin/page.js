@@ -1,0 +1,306 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { api, taka, useCart } from '../components';
+
+const STATUSES = ['placed', 'confirmed', 'dispatched', 'delivered', 'cancelled'];
+
+export default function Admin() {
+  const { user, setUser } = useCart();
+  const [data, setData] = useState(null);
+  const [tab, setTab] = useState('orders');
+  const [error, setError] = useState('');
+  const [msg, setMsg] = useState('');
+  const [confirm, setConfirm] = useState(null); // {order, status}
+  const [invoice, setInvoice] = useState(null);
+  const [loginForm, setLoginForm] = useState({ identifier: '01610844204', password: '', remember: true });
+  const [productForm, setProductForm] = useState(null);
+  const [couponForm, setCouponForm] = useState({ code: '', percent: 10 });
+  const [settingsForm, setSettingsForm] = useState(null);
+
+  const load = useCallback(() => {
+    api('/api/admin').then((d) => { setData(d); setSettingsForm(d.settings); }).catch((e) => setError(e.message));
+  }, []);
+
+  useEffect(() => { if (user?.role === 'admin') load(); }, [user, load]);
+
+  if (user === undefined) return <div className="wrap section">Loading…</div>;
+
+  if (!user || user.role !== 'admin') {
+    const submit = async (e) => {
+      e.preventDefault(); setError('');
+      try {
+        const d = await api('/api/auth', { action: 'login', ...loginForm });
+        if (d.user.role !== 'admin') { setError('This account is not admin'); return; }
+        setUser(d.user);
+      } catch (err) { setError(err.message); }
+    };
+    return (
+      <div className="wrap section">
+        <form className="panel form-box" onSubmit={submit}>
+          <h2>Admin Login</h2>
+          <p className="sub">Phone/username + password only.</p>
+          {error && <div className="error">{error}</div>}
+          <label>Phone number / Username</label>
+          <input required value={loginForm.identifier} onChange={(e) => setLoginForm({ ...loginForm, identifier: e.target.value })} />
+          <label>Password</label>
+          <input required type="password" value={loginForm.password} onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })} />
+          <label className="check">
+            <input type="checkbox" checked={loginForm.remember} onChange={(e) => setLoginForm({ ...loginForm, remember: e.target.checked })} />
+            Remember me — stay logged in for 30 days
+          </label>
+          <button className="btn" style={{ width: '100%' }}>Login to Admin</button>
+        </form>
+      </div>
+    );
+  }
+
+  const act = async (body, okMsg) => {
+    setError(''); setMsg('');
+    try { await api('/api/admin', body); setMsg(okMsg); load(); }
+    catch (e) { setError(e.message); }
+  };
+
+  const applyStatus = async () => {
+    const { order, status } = confirm;
+    setConfirm(null);
+    await act({ action: 'setStatus', orderId: order.id, status }, `Order ${order.code} → ${status}`);
+  };
+
+  const editProduct = (p) => setProductForm({
+    id: p.id, name: p.name, brand: p.brand, description: p.description, image: p.image,
+    categories: p.categories, stockMl: p.stockMl, active: p.active !== false,
+    prices: Object.fromEntries([3, 5, 10, 15, 30].map((ml) => [ml, p.sizes.find((s) => s.ml === ml)?.price || ''])),
+  });
+
+  return (
+    <div className="wrap section">
+      <h2>Admin Panel {data?.stats.newOrders > 0 && <span className="status placed">{data.stats.newOrders} new order{data.stats.newOrders > 1 ? 's' : ''}</span>}</h2>
+      {error && <div className="error">{error}</div>}
+      {msg && <div className="ok">{msg}</div>}
+      {!data && <p>Loading…</p>}
+      {data && (
+        <>
+          <div className="stat-grid">
+            <div className="stat"><b>{taka(data.stats.revenue)}</b><span>Revenue (excl. cancelled)</span></div>
+            <div className="stat"><b>{data.stats.orders}</b><span>Orders</span></div>
+            <div className="stat"><b>{data.stats.newOrders}</b><span>New / pending</span></div>
+            <div className="stat"><b>{data.stats.customers}</b><span>Customers</span></div>
+            <div className="stat"><b>{data.stats.products}</b><span>Products</span></div>
+          </div>
+          <div className="tabs">
+            {[['orders', `Orders${data.stats.newOrders ? ` (${data.stats.newOrders} new)` : ''}`], ['products', 'Products'], ['carts', `Abandoned Carts (${data.abandonedCarts.length})`], ['coupons', 'Coupons'], ['settings', 'Settings']].map(([k, label]) => (
+              <button key={k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{label}</button>
+            ))}
+          </div>
+
+          {tab === 'orders' && (
+            <div className="table-scroll panel">
+              <table>
+                <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Invoice</th></tr></thead>
+                <tbody>
+                  {data.orders.map((o) => (
+                    <tr key={o.id}>
+                      <td><b>{o.code}</b><br /><small>{new Date(o.createdAt).toLocaleString()}</small></td>
+                      <td>{o.customer.name}<br />{o.customer.phone}<br /><small>{o.customer.address} ({o.customer.zone})</small></td>
+                      <td>{o.items.map((i, k) => <div key={k}>{i.name} {i.ml}ml × {i.qty}</div>)}</td>
+                      <td>{taka(o.total)}<br /><small>COD</small></td>
+                      <td>
+                        {o.status === 'cancelled' ? (
+                          <span className="status cancelled" title="Cancelled — status closed, can't be reverted">cancelled 🔒</span>
+                        ) : (
+                          <select value={o.status} style={{ width: 'auto' }}
+                            onChange={(e) => setConfirm({ order: o, status: e.target.value })}>
+                            {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                          </select>
+                        )}
+                      </td>
+                      <td><button className="btn dark" style={{ padding: '7px 12px' }} onClick={() => setInvoice(o)}>Print</button></td>
+                    </tr>
+                  ))}
+                  {data.orders.length === 0 && <tr><td colSpan={6}>No orders yet.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {tab === 'products' && (
+            <>
+              <p style={{ marginBottom: 12 }}>
+                <button className="btn" onClick={() => setProductForm({ name: '', brand: '', description: '', image: '', categories: [], stockMl: 300, active: true, prices: { 3: '', 5: '', 10: '', 15: '', 30: '' } })}>
+                  + Add Product
+                </button>
+              </p>
+              {productForm && (
+                <form className="panel" style={{ marginBottom: 16 }} onSubmit={async (e) => {
+                  e.preventDefault();
+                  await act({ action: 'saveProduct', product: productForm }, 'Product saved ✓');
+                  setProductForm(null);
+                }}>
+                  <h3>{productForm.id ? 'Edit' : 'Add'} Product</h3>
+                  <label>Name</label>
+                  <input required value={productForm.name} onChange={(e) => setProductForm({ ...productForm, name: e.target.value })} />
+                  <label>Brand</label>
+                  <input value={productForm.brand} onChange={(e) => setProductForm({ ...productForm, brand: e.target.value })} />
+                  <label>Description</label>
+                  <textarea rows={2} value={productForm.description} onChange={(e) => setProductForm({ ...productForm, description: e.target.value })} />
+                  <label>Image URL / path</label>
+                  <input value={productForm.image} onChange={(e) => setProductForm({ ...productForm, image: e.target.value })} placeholder="/products/…" />
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(100px,1fr))', gap: 10 }}>
+                    {[3, 5, 10, 15, 30].map((ml) => (
+                      <span key={ml}>
+                        <label>{ml}ml price ৳</label>
+                        <input type="number" min="0" value={productForm.prices[ml]}
+                          onChange={(e) => setProductForm({ ...productForm, prices: { ...productForm.prices, [ml]: e.target.value } })} />
+                      </span>
+                    ))}
+                    <span>
+                      <label>Stock (ml)</label>
+                      <input type="number" min="0" value={productForm.stockMl}
+                        onChange={(e) => setProductForm({ ...productForm, stockMl: e.target.value })} />
+                    </span>
+                  </div>
+                  <label className="check">
+                    <input type="checkbox" checked={productForm.active} onChange={(e) => setProductForm({ ...productForm, active: e.target.checked })} />
+                    Active (visible in shop)
+                  </label>
+                  <p style={{ display: 'flex', gap: 10 }}>
+                    <button className="btn">Save Product</button>
+                    <button type="button" className="btn dark" onClick={() => setProductForm(null)}>Cancel</button>
+                  </p>
+                </form>
+              )}
+              <div className="table-scroll panel">
+                <table>
+                  <thead><tr><th>Product</th><th>Brand</th><th>5ml</th><th>Stock</th><th>Active</th><th></th></tr></thead>
+                  <tbody>
+                    {data.products.map((p) => (
+                      <tr key={p.id}>
+                        <td><b>{p.name}</b></td><td>{p.brand}</td>
+                        <td>{taka(p.sizes.find((s) => s.ml === 5)?.price)}</td>
+                        <td style={{ color: p.stockMl < 50 ? 'var(--red)' : undefined }}>{p.stockMl}ml{p.stockMl < 50 ? ' ⚠' : ''}</td>
+                        <td>{p.active === false ? 'No' : 'Yes'}</td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <button className="btn dark" style={{ padding: '6px 11px' }} onClick={() => editProduct(p)}>Edit</button>{' '}
+                          <button className="btn red" style={{ padding: '6px 11px' }}
+                            onClick={() => { if (window.confirm(`Delete ${p.name}?`)) act({ action: 'deleteProduct', id: p.id }, 'Product deleted'); }}>
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {tab === 'carts' && (
+            <div className="table-scroll panel">
+              <table>
+                <thead><tr><th>Customer</th><th>Items</th><th>Total</th><th>Updated</th><th>Follow up</th></tr></thead>
+                <tbody>
+                  {data.abandonedCarts.map((c) => (
+                    <tr key={c.id}>
+                      <td><b>{c.name}</b> (@{c.username})<br />{c.phone}</td>
+                      <td>{c.items.map((i, k) => <div key={k}>{i.name} {i.ml}ml × {i.qty}</div>)}</td>
+                      <td>{taka(c.total)}</td>
+                      <td>{new Date(c.updatedAt).toLocaleString()}</td>
+                      <td><a className="btn dark" style={{ padding: '6px 11px' }} target="_blank" rel="noreferrer"
+                        href={`https://wa.me/88${c.phone}?text=${encodeURIComponent('Assalamu alaikum, apnar cart-e perfume rakha ache — order korte chaile janaben.')}`}>WhatsApp</a></td>
+                    </tr>
+                  ))}
+                  {data.abandonedCarts.length === 0 && <tr><td colSpan={5}>No abandoned carts.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {tab === 'coupons' && (
+            <div className="panel">
+              <form onSubmit={async (e) => { e.preventDefault(); await act({ action: 'saveCoupon', ...couponForm }, 'Coupon saved ✓'); setCouponForm({ code: '', percent: 10 }); }}
+                style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'end' }}>
+                <span style={{ flex: 1, minWidth: 140 }}><label>Code</label>
+                  <input required value={couponForm.code} onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value })} placeholder="NOIR10" /></span>
+                <span style={{ width: 110 }}><label>Percent %</label>
+                  <input required type="number" min="1" max="90" value={couponForm.percent} onChange={(e) => setCouponForm({ ...couponForm, percent: e.target.value })} /></span>
+                <button className="btn">Save Coupon</button>
+              </form>
+              <table style={{ marginTop: 16 }}>
+                <thead><tr><th>Code</th><th>Discount</th><th>Active</th><th></th></tr></thead>
+                <tbody>
+                  {data.coupons.map((c) => (
+                    <tr key={c.id}><td><b>{c.code}</b></td><td>{c.percent}%</td><td>{c.active === false ? 'No' : 'Yes'}</td>
+                      <td><button className="btn red" style={{ padding: '6px 11px' }} onClick={() => act({ action: 'deleteCoupon', id: c.id }, 'Coupon deleted')}>Delete</button></td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {tab === 'settings' && settingsForm && (
+            <form className="panel" style={{ maxWidth: 480 }} onSubmit={async (e) => { e.preventDefault(); await act({ action: 'saveSettings', ...settingsForm }, 'Settings saved ✓'); }}>
+              <label>Delivery — Inside Dhaka ৳</label>
+              <input type="number" min="0" value={settingsForm.dhaka} onChange={(e) => setSettingsForm({ ...settingsForm, dhaka: e.target.value })} />
+              <label>Delivery — Outside Dhaka ৳</label>
+              <input type="number" min="0" value={settingsForm.outside} onChange={(e) => setSettingsForm({ ...settingsForm, outside: e.target.value })} />
+              <label>Free delivery over ৳</label>
+              <input type="number" min="0" value={settingsForm.freeOver} onChange={(e) => setSettingsForm({ ...settingsForm, freeOver: e.target.value })} />
+              <label>WhatsApp number (with country code)</label>
+              <input value={settingsForm.whatsapp} onChange={(e) => setSettingsForm({ ...settingsForm, whatsapp: e.target.value })} placeholder="8801610844204" />
+              <button className="btn" style={{ marginTop: 18 }}>Save Settings</button>
+            </form>
+          )}
+        </>
+      )}
+
+      {confirm && (
+        <div className="modal-bg" onClick={() => setConfirm(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Are you sure?</h3>
+            <p>
+              Change order <b>{confirm.order.code}</b> status to <b>{confirm.status}</b>?
+              {confirm.status === 'cancelled'
+                ? ' Cancelling can\'t be reverted — the status will be closed permanently.'
+                : ' This can\'t be reverted.'}
+            </p>
+            <div className="actions">
+              <button className="btn dark" onClick={() => setConfirm(null)}>Cancel</button>
+              <button className={`btn ${confirm.status === 'cancelled' ? 'red' : ''}`} onClick={applyStatus}>Confirm</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {invoice && (
+        <div className="modal-bg" onClick={() => setInvoice(null)}>
+          <div style={{ maxWidth: 560, width: '100%' }} onClick={(e) => e.stopPropagation()}>
+            <div className="invoice">
+              <h2>ScentHabit Noir — Invoice</h2>
+              <p>Order: <b>{invoice.code}</b> · {new Date(invoice.createdAt).toLocaleString()}</p>
+              <p>{invoice.customer.name} · {invoice.customer.phone}<br />{invoice.customer.address} ({invoice.customer.zone})</p>
+              <table>
+                <thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead>
+                <tbody>
+                  {invoice.items.map((i, k) => (
+                    <tr key={k}><td>{i.name} {i.ml}ml</td><td>{i.qty}</td><td>{taka(i.price * i.qty)}</td></tr>
+                  ))}
+                  <tr><td>Subtotal</td><td></td><td>{taka(invoice.subtotal)}</td></tr>
+                  {invoice.discount > 0 && <tr><td>Coupon {invoice.couponCode}</td><td></td><td>−{taka(invoice.discount)}</td></tr>}
+                  <tr><td>Delivery</td><td></td><td>{invoice.delivery === 0 ? 'FREE' : taka(invoice.delivery)}</td></tr>
+                  <tr><td><b>Total (Cash on Delivery)</b></td><td></td><td><b>{taka(invoice.total)}</b></td></tr>
+                </tbody>
+              </table>
+              <p>WhatsApp: 01610844204 · Thank you for shopping with ScentHabit Noir.</p>
+            </div>
+            <p style={{ display: 'flex', gap: 10, marginTop: 12 }}>
+              <button className="btn" onClick={() => window.print()}>Print Invoice</button>
+              <button className="btn dark" onClick={() => setInvoice(null)}>Close</button>
+            </p>
+          </div>
+        </div>
+      )}
+      <p style={{ marginTop: 20 }}><Link href="/" style={{ color: 'var(--muted)' }}>← Back to shop</Link></p>
+    </div>
+  );
+}

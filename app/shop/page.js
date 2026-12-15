@@ -1,0 +1,70 @@
+'use client';
+import { Suspense, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { ProductCard, useShop } from '../components';
+
+const CATS = ['All', 'Best Sellers', 'New Arrivals', 'For Men', 'For Women', 'Unisex'];
+
+function ShopInner() {
+  const params = useSearchParams();
+  const { data, error } = useShop();
+  const [q, setQ] = useState('');
+  const [brand, setBrand] = useState(params.get('brand') || 'All');
+  const [cat, setCat] = useState(params.get('cat') || 'All');
+  const [sort, setSort] = useState('featured');
+  const [shown, setShown] = useState(24);
+
+  const products = data?.products || [];
+  const brands = ['All', ...new Set(products.map((p) => p.brand))];
+  const price5 = (p) => (p.sizes.find((s) => s.ml === 5) || p.sizes[0]).price;
+
+  const list = useMemo(() => {
+    let out = products.filter((p) =>
+      (brand === 'All' || p.brand === brand) &&
+      (cat === 'All' || p.categories.includes(cat)) &&
+      (p.name + ' ' + p.brand).toLowerCase().includes(q.toLowerCase()));
+    if (sort === 'low') out = [...out].sort((a, b) => price5(a) - price5(b));
+    if (sort === 'high') out = [...out].sort((a, b) => price5(b) - price5(a));
+    if (sort === 'name') out = [...out].sort((a, b) => a.name.localeCompare(b.name));
+    return out;
+  }, [products, brand, cat, q, sort]);
+
+  return (
+    <div className="wrap section">
+      <h2>Shop</h2>
+      <p className="sub">All {products.length} original perfume decants — 3/5/10/15/30ml.</p>
+      {error && <div className="error">{error}</div>}
+      <div className="filters">
+        <input placeholder="Search perfume or brand…" value={q} onChange={(e) => { setQ(e.target.value); setShown(24); }} />
+        <select value={brand} onChange={(e) => setBrand(e.target.value)}>
+          {brands.map((b) => <option key={b}>{b}</option>)}
+        </select>
+        <select value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="featured">Featured</option>
+          <option value="low">Price: Low to High</option>
+          <option value="high">Price: High to Low</option>
+          <option value="name">Name A–Z</option>
+        </select>
+      </div>
+      <div className="chips">
+        {CATS.map((c) => (
+          <button key={c} className={`chip ${cat === c ? 'on' : ''}`} onClick={() => { setCat(c); setShown(24); }}>{c}</button>
+        ))}
+      </div>
+      {!data && !error && <p>Loading…</p>}
+      {data && list.length === 0 && <p>No perfumes match your search.</p>}
+      <div className="grid">
+        {list.slice(0, shown).map((p) => <ProductCard key={p.id} product={p} />)}
+      </div>
+      {shown < list.length && (
+        <p style={{ textAlign: 'center', marginTop: 24 }}>
+          <button className="btn ghost" onClick={() => setShown(shown + 24)}>Load More ({list.length - shown} left)</button>
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default function Shop() {
+  return <Suspense fallback={<div className="wrap section">Loading…</div>}><ShopInner /></Suspense>;
+}
