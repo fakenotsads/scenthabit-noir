@@ -33,7 +33,7 @@ export const viewport = { themeColor: '#06110d' };
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'ScentHabit — Original Perfume Decants in Bangladesh',
+    default: 'ScentHabit — SMELL BETTER. LIVE BETTER.',
     template: '%s | ScentHabit',
   },
   description:
@@ -48,14 +48,14 @@ export const metadata = {
     siteName: 'ScentHabit',
     locale: 'en_BD',
     url: SITE_URL,
-    title: 'ScentHabit — Original Perfume Decants in Bangladesh',
+    title: 'ScentHabit — SMELL BETTER. LIVE BETTER.',
     description:
       'Premium original perfume decants from ৳180 — 3/5/10/15/30ml, Cash on Delivery anywhere in Bangladesh. Smell better. Live better.',
     images: [{ url: 'https://scenthabit-noir.vercel.app/og-image-v3.jpg', width: 1200, height: 630, type: 'image/jpeg', alt: 'ScentHabit — Original Perfume Decants in Bangladesh' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ScentHabit — Original Perfume Decants in Bangladesh',
+    title: 'ScentHabit — SMELL BETTER. LIVE BETTER.',
     description: 'Premium original perfume decants from ৳180. Cash on Delivery nationwide.',
     images: ['https://scenthabit-noir.vercel.app/og-image-v3.jpg'],
   },
