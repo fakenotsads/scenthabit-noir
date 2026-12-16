@@ -2,8 +2,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api, taka, useCart, useShop, cartWarnings, missingColourItems, itemLabel, DiscountRows } from '../components';
+import { api, taka, useCart, useShop, cartWarnings, missingColourItems, itemLabel, DiscountRows, FreeDeliveryBar } from '../components';
 import { bundleFor } from '../../lib/bundle';
+import { deliveryFor } from '../../lib/delivery';
 import { IconAlert, IconCheck, IconArrowLeft } from '../icons';
 
 export default function Checkout() {
@@ -39,8 +40,9 @@ export default function Checkout() {
   }, [form.coupon]);
 
   const noColour = missingColourItems(items, data?.products);
-  const settings = data?.settings || { dhaka: 70, outside: 130, freeOver: 3000 };
-  const delivery = subtotal - appliedDiscount >= settings.freeOver ? 0 : (form.zone === 'dhaka' ? settings.dhaka : settings.outside);
+  const settings = data?.settings || { dhaka: 70, outside: 130, freeOver: 1500 };
+  const del = deliveryFor(subtotal - appliedDiscount, settings, form.zone);
+  const delivery = del.delivery;
 
   if (user === undefined) return <div className="wrap section">Loading…</div>;
   if (!user) {
@@ -68,7 +70,10 @@ export default function Checkout() {
         {(done.items || []).map((i, k) => (
           <div className="row" key={k} style={{ textAlign: 'left' }}><span>{itemLabel(i)} × {i.qty}</span><span>{taka(i.price * i.qty)}</span></div>
         ))}
-        <div style={{ textAlign: 'left' }}><DiscountRows order={done} /></div>
+        <div style={{ textAlign: 'left' }}>
+          <DiscountRows order={done} />
+          <div className="row"><span>Delivery</span><span>{done.delivery === 0 ? 'FREE' : taka(done.delivery)}</span></div>
+        </div>
         <p className="sub" style={{ marginTop: 12 }}>Total {taka(done.total)} — Cash on Delivery. We will confirm soon.<br />
           You can also see this order anytime in My Profile → My Orders.</p>
         <Link href={`/track?code=${encodeURIComponent(done.code)}`} className="btn">Track Order</Link>{' '}
@@ -145,7 +150,8 @@ export default function Checkout() {
               <span>Coupon {couponInfo.code} ({couponInfo.percent}% off)</span><span>−{taka(couponDiscount)}</span>
             </div>
           )}
-          <div className="row"><span>Delivery</span><span>{delivery === 0 ? 'FREE' : taka(delivery)}</span></div>
+          <FreeDeliveryBar net={subtotal - appliedDiscount} settings={settings} />
+          <div className="row"><span>Delivery</span><span>{del.free ? <><span className="strike">{taka(del.base)}</span> <b style={{ color: '#6fce8b' }}>FREE</b></> : taka(delivery)}</span></div>
           <div className="row total"><span>Total (COD)</span><span>{taka(subtotal - appliedDiscount + delivery)}</span></div>
         </div>
         <button className="btn sticky-cta" style={{ width: '100%', marginTop: 16 }} disabled={busy || noColour.length > 0}>

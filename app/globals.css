@@ -521,3 +521,9 @@ footer.site{padding-bottom:40px}
 .bottle-card.on{border-color:var(--gold);outline:2px solid var(--gold)}
 .bottle-card.on b{color:var(--gold2)}
 @media(max-width:760px){.bottle-grid{max-width:none}}
+.free-del{margin:14px 0 4px}
+.free-del-text{font-size:14px;line-height:1.55;margin:0 0 8px;color:var(--gold2)}
+.free-del-text b{color:#fff}
+.free-del-track{height:8px;border-radius:99px;background:#2a2517;overflow:hidden}
+.free-del-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),#6fce8b);transition:width .35s ease}
+.deal-free{display:block;margin-top:6px;color:#6fce8b;font-weight:800}

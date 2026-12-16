@@ -28,6 +28,26 @@ export function DiscountRows({ order }) {
     </>
   );
 }
+// Free-delivery progress (threshold from admin settings, default ৳1,500;
+// 0 = offer off, renders nothing). net = discounted subtotal.
+export function FreeDeliveryBar({ net, settings }) {
+  const freeOver = Number(settings?.freeOver) || 0;
+  if (freeOver <= 0) return null;
+  const remaining = Math.max(0, freeOver - net);
+  const pct = Math.min(100, Math.round((net / freeOver) * 100));
+  return (
+    <div className="free-del" role="status">
+      <p className="free-del-text">
+        {remaining > 0
+          ? <>Add <b>{taka(remaining)}</b> more to get <b>FREE delivery</b></>
+          : <><b>You got FREE delivery</b> on this order</>}
+      </p>
+      <div className="free-del-track" aria-hidden="true">
+        <div className="free-del-fill" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function api(url, body) {

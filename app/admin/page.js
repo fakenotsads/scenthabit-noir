@@ -620,7 +620,7 @@ export default function Admin() {
                   Profit = our price − (base bottle price ÷ bottle ml × decant ml) − empty bottle cost.
                   Base price from ScentZone, decant reference from SignatureFrag (checked 2026-12-16).
                   Empty bottle: 3ml ৳35 · 5ml ৳40 · 10ml ৳50 (yours); 15ml/30ml are estimates — edit below.
-                  Order profit is estimated with current costs, delivery excluded, coupon deducted.
+                  Order profit is estimated with current costs, delivery excluded, coupon deducted. Note: on FREE-delivery orders (৳1,500+) you bear the courier cost yourself — it is not deducted here.
                 </p>
                 <div className="panel" style={{ marginBottom: 16 }}>
                   <h3 style={{ marginBottom: 4 }}>Empty decant bottle cost (৳)</h3>
@@ -700,7 +700,7 @@ export default function Admin() {
               <input type="number" min="0" value={settingsForm.dhaka} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, dhaka: e.target.value }); }} />
               <label>Delivery — Outside Dhaka ৳</label>
               <input type="number" min="0" value={settingsForm.outside} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, outside: e.target.value }); }} />
-              <label>Free delivery over ৳</label>
+              <label>Free delivery over ৳ (discounted subtotal; 0 = off)</label>
               <input type="number" min="0" value={settingsForm.freeOver} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, freeOver: e.target.value }); }} />
               <label>Premium atomizer bottle upgrade (10ml perfume) +৳</label>
               <input type="number" min="0" value={settingsForm.premiumBottleUpgrade ?? 149} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, premiumBottleUpgrade: e.target.value }); }} />

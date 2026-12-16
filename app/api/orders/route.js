@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { all, findOne, insert, update, ensureSeed, getSettings } from '../../../lib/db';
 import { getSession, normPhone } from '../../../lib/auth';
 import { bundleFor } from '../../../lib/bundle';
+import { deliveryFor } from '../../../lib/delivery';
 
 export const dynamic = 'force-dynamic';
 const err = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
@@ -127,7 +128,9 @@ export async function POST(req) {
   if (bundleApplied) couponCode = '';
 
   const settings = await getSettings();
-  const delivery = subtotal - discount >= settings.freeOver ? 0 : (zone === 'dhaka' ? settings.dhaka : settings.outside);
+  // Free delivery at/above settings.freeOver (৳1,500) on the discounted
+  // subtotal — recomputed here, client totals never trusted.
+  const delivery = deliveryFor(subtotal - discount, settings, zone).delivery;
   const total = subtotal - discount + delivery;
   const code = await newOrderCode();
 
