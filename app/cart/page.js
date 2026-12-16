@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { taka, useCart, useShop, cartWarnings } from '../components';
+import { taka, useCart, useShop, cartWarnings, missingColourItems } from '../components';
 import { IconAlert } from '../icons';
 import { bundleFor } from '../../lib/bundle';
 
@@ -8,6 +8,7 @@ export default function Cart() {
   const { items, setQty, subtotal, user } = useCart();
   const { data } = useShop();
   const bundle = bundleFor(items);
+  const noColour = missingColourItems(items, data?.products);
   return (
     <div className="wrap section" style={{ maxWidth: 760 }}>
       <h2>Your Cart</h2>
@@ -20,6 +21,17 @@ export default function Cart() {
         <>
           {cartWarnings(items, data?.products).map((w, k) => (
             <div className="error" key={k} role="alert"><IconAlert /> {w}</div>
+          ))}
+          {noColour.map((i) => (
+            <div className="error" key={`nc-${i.key}`} role="alert">
+              <IconAlert /> {i.name} — age colour choose koro / please choose a colour (mandatory).{' '}
+              <Link href={`/product/${i.slug}`} style={{ textDecoration: 'underline', fontWeight: 700 }}>Choose colour</Link>
+              {' '}or{' '}
+              <button type="button" onClick={() => setQty(i.key, 0)}
+                style={{ background: 'none', border: 'none', color: 'inherit', textDecoration: 'underline', fontWeight: 700, cursor: 'pointer', font: 'inherit', padding: 0 }}>
+                remove it
+              </button>
+            </div>
           ))}
           <div className="panel">
             {items.map((i) => (
@@ -58,9 +70,13 @@ export default function Cart() {
             <p style={{ color: 'var(--muted)', fontSize: 13 }}>Delivery: Dhaka ৳70 / Outside ৳130 · Free over ৳3,000 · Cash on Delivery</p>
           </div>
           <p style={{ marginTop: 18, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <Link href={user ? '/checkout' : '/login?next=/checkout'} className="btn sticky-cta">
-              {user ? 'Checkout' : 'Login to Checkout'}
-            </Link>
+            {noColour.length > 0 ? (
+              <button type="button" className="btn sticky-cta" disabled>Choose colour first</button>
+            ) : (
+              <Link href={user ? '/checkout' : '/login?next=/checkout'} className="btn sticky-cta">
+                {user ? 'Checkout' : 'Login to Checkout'}
+              </Link>
+            )}
             <Link href="/shop" className="btn ghost">Continue Shopping</Link>
           </p>
           {!user && <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 10 }}>Login/register is required to order — your cart will stay saved.</p>}

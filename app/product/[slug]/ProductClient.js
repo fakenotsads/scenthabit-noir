@@ -13,6 +13,9 @@ export default function ProductClient({ slug }) {
   const [ml, setMl] = useState(5);
   const [imgIdx, setImgIdx] = useState(0);
   const [colorName, setColorName] = useState('');
+  const [colorError, setColorError] = useState(false);
+  const [shakeKey, setShakeKey] = useState(0);
+  const colourRef = useRef(null);
   const touchX = useRef(null);
   const [reviews, setReviews] = useState(null);
   const seenRef = useRef(null);
@@ -39,27 +42,39 @@ export default function ProductClient({ slug }) {
       window.removeEventListener('focus', tick);
     };
   }, [slug, ratingCount]);
-  useEffect(() => { setImgIdx(0); setColorName(''); }, [slug]);
+  useEffect(() => { setImgIdx(0); setColorName(''); setColorError(false); }, [slug]);
   const size = shown?.sizes.find((s) => s.ml === ml) || shown?.sizes[0];
   const gallery = shown
     ? (Array.isArray(shown.images) && shown.images.length ? shown.images : [shown.image].filter(Boolean))
     : [];
   const curImg = gallery[Math.min(imgIdx, Math.max(gallery.length - 1, 0))];
   const isAtomizer = !!shown?.categories?.includes('Atomizer');
-  // Colour selector (atomizer): default first colour (Black), synced both
-  // ways with the gallery — pick a colour, its photo shows; tap/swipe to a
-  // colour's photo, that colour becomes selected.
+  // Colour selector (atomizer): colour is MANDATORY — nothing is selected
+  // by default (the black gallery photo showing first does not count).
+  // Synced both ways with the gallery once the customer taps: pick a
+  // colour tile, its photo shows; tap/swipe to a colour's photo, that
+  // colour becomes selected.
   const colors = Array.isArray(shown?.colors) ? shown.colors.filter((c) => c?.name) : [];
-  const selectedColor = colors.find((c) => c.name === colorName) || colors[0] || null;
+  const selectedColor = colors.find((c) => c.name === colorName) || null;
   const pickColor = (c) => {
     setColorName(c.name);
+    setColorError(false);
     const i = gallery.indexOf(c.image);
     if (i >= 0) setImgIdx(i);
   };
   const pickImage = (i) => {
     setImgIdx(i);
     const c = colors.find((x) => x.image === gallery[i]);
-    if (c) setColorName(c.name);
+    if (c) { setColorName(c.name); setColorError(false); }
+  };
+  // Gate for Add to Cart / sticky bar / WhatsApp: without a colour, scroll
+  // to the selector, shake/highlight it and show the message instead.
+  const requireColor = () => {
+    if (!colors.length || selectedColor) return true;
+    setColorError(true);
+    setShakeKey((k) => k + 1);
+    colourRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return false;
   };
   const related = data?.products.filter((p) => p.brand === shown?.brand && p.slug !== slug).slice(0, 4) || [];
 
@@ -115,24 +130,33 @@ export default function ProductClient({ slug }) {
           <p style={{ color: 'var(--muted)', lineHeight: 1.7 }}>{shown.description}</p>
           <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 8 }}>{shown.categories.join(' · ')}</p>
           {colors.length > 0 && (
-            <>
-              <label>Choose colour: <b style={{ color: 'var(--gold2)' }}>{selectedColor.name}</b></label>
-              <div className="colour-grid" role="radiogroup" aria-label="Choose colour">
+            <div ref={colourRef} className={`colour-block ${colorError ? 'attention' : ''}`}>
+              <label>Choose colour *: {selectedColor
+                ? <b style={{ color: 'var(--gold2)' }}>{selectedColor.name}</b>
+                : <span style={{ color: 'var(--muted)' }}>Please choose a colour</span>}
+              </label>
+              <div key={shakeKey} className="colour-grid" role="radiogroup" aria-label="Choose colour (required)"
+                aria-invalid={colorError || undefined} aria-describedby={colorError ? 'colour-error' : undefined}>
                 {colors.map((c) => (
                   <button key={c.name} type="button" role="radio"
-                    aria-checked={selectedColor.name === c.name}
-                    className={`colour-tile ${selectedColor.name === c.name ? 'on' : ''}`}
+                    aria-checked={selectedColor?.name === c.name}
+                    className={`colour-tile ${selectedColor?.name === c.name ? 'on' : ''}`}
                     onClick={() => pickColor(c)}>
                     {c.image && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={c.image} alt="" loading="lazy" />
                     )}
                     <span className="colour-name">{c.name}</span>
-                    {selectedColor.name === c.name && <span className="colour-selected">Selected</span>}
+                    {selectedColor?.name === c.name && <span className="colour-selected">Selected</span>}
                   </button>
                 ))}
               </div>
-            </>
+              {colorError && (
+                <p className="colour-error" id="colour-error" role="alert">
+                  Age colour choose koro / Please choose a colour
+                </p>
+              )}
+            </div>
           )}
           <label>{isAtomizer ? 'Size' : 'Decant size'}</label>
           <div className="sizes">
@@ -152,10 +176,14 @@ export default function ProductClient({ slug }) {
             {wasVisible ? 'Unavailable' : soldOut ? 'Sold out' : 'In stock'} · Cash on Delivery · Dhaka ৳70 / Outside ৳130
           </p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button className="btn" disabled={soldOut} onClick={() => { add(shown, size, selectedColor); router.push('/cart'); }}>
+            <button className="btn" disabled={soldOut} onClick={() => { if (requireColor()) { add(shown, size, selectedColor); router.push('/cart'); } }}>
               Add to Cart{selectedColor ? ` — ${selectedColor.name}` : ''}
             </button>
-            <a className="btn ghost" href={`https://wa.me/8801610844204?text=${waText}`} target="_blank" rel="noreferrer">Order on WhatsApp</a>
+            {colors.length > 0 && !selectedColor ? (
+              <button type="button" className="btn ghost" onClick={requireColor}>Order on WhatsApp</button>
+            ) : (
+              <a className="btn ghost" href={`https://wa.me/8801610844204?text=${waText}`} target="_blank" rel="noreferrer">Order on WhatsApp</a>
+            )}
           </div>
           <div className="trust-row" style={{ marginTop: 22 }}>
             <span><IconShield /> 100% Original</span><span><IconPackage size={16} /> {isAtomizer ? 'Refillable spray bottle' : 'Sealed atomizer'}</span><span><IconCash /> COD nationwide</span>
@@ -164,7 +192,7 @@ export default function ProductClient({ slug }) {
       </div>
       <div className="sticky-atc">
         <span className="sticky-atc-price">{taka(size.price)} <small>/ {size.ml}ml{selectedColor ? ` · ${selectedColor.name}` : ''}</small></span>
-        <button className="btn" disabled={soldOut} onClick={() => { add(shown, size, selectedColor); router.push('/cart'); }}>
+        <button className="btn" disabled={soldOut} onClick={() => { if (requireColor()) { add(shown, size, selectedColor); router.push('/cart'); } }}>
           {soldOut ? 'Sold Out' : <><IconCart size={17} /> Add to Cart{selectedColor ? ` — ${selectedColor.name}` : ''}</>}
         </button>
       </div>

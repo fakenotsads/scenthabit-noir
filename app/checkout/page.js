@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api, taka, useCart, useShop, cartWarnings, itemLabel, DiscountRows } from '../components';
+import { api, taka, useCart, useShop, cartWarnings, missingColourItems, itemLabel, DiscountRows } from '../components';
 import { bundleFor } from '../../lib/bundle';
 import { IconAlert, IconCheck, IconArrowLeft } from '../icons';
 
@@ -38,6 +38,7 @@ export default function Checkout() {
     return () => clearTimeout(t);
   }, [form.coupon]);
 
+  const noColour = missingColourItems(items, data?.products);
   const settings = data?.settings || { dhaka: 70, outside: 130, freeOver: 3000 };
   const delivery = subtotal - appliedDiscount >= settings.freeOver ? 0 : (form.zone === 'dhaka' ? settings.dhaka : settings.outside);
 
@@ -79,6 +80,10 @@ export default function Checkout() {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (noColour.length > 0) {
+      setError('Age colour choose koro / Please choose a colour — colour is mandatory.');
+      return;
+    }
     setBusy(true); setError('');
     try {
       const d = await api('/api/orders', { ...form, items });
@@ -95,6 +100,13 @@ export default function Checkout() {
       {error && <div className="error">{error}</div>}
       {cartWarnings(items, data?.products).map((w, k) => (
         <div className="error" key={k} role="alert"><IconAlert /> {w}</div>
+      ))}
+      {noColour.map((i) => (
+        <div className="error" key={`nc-${i.key}`} role="alert">
+          <IconAlert /> {i.name} — age colour choose koro / please choose a colour (mandatory).{' '}
+          <Link href={`/product/${i.slug}`} style={{ textDecoration: 'underline', fontWeight: 700 }}>Choose colour</Link>
+          {' '}or remove it from your <Link href="/cart" style={{ textDecoration: 'underline', fontWeight: 700 }}>cart</Link>.
+        </div>
       ))}
       <form className="panel" onSubmit={submit}>
         <label>Full name</label>
@@ -136,8 +148,8 @@ export default function Checkout() {
           <div className="row"><span>Delivery</span><span>{delivery === 0 ? 'FREE' : taka(delivery)}</span></div>
           <div className="row total"><span>Total (COD)</span><span>{taka(subtotal - appliedDiscount + delivery)}</span></div>
         </div>
-        <button className="btn sticky-cta" style={{ width: '100%', marginTop: 16 }} disabled={busy}>
-          {busy ? 'Placing order…' : 'Place Order — Cash on Delivery'}
+        <button className="btn sticky-cta" style={{ width: '100%', marginTop: 16 }} disabled={busy || noColour.length > 0}>
+          {busy ? 'Placing order…' : noColour.length > 0 ? 'Choose colour first' : 'Place Order — Cash on Delivery'}
         </button>
       </form>
       <p style={{ marginTop: 12 }}><button className="btn dark" onClick={() => router.push('/cart')}><IconArrowLeft size={13} /> Back to cart</button></p>

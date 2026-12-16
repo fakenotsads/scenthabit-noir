@@ -46,17 +46,17 @@ export async function POST(req) {
     const size = p.sizes.find((s) => s.ml === Number(item.ml));
     if (!size) return err(`Size unavailable for ${p.name}`);
     const qty = Math.max(1, Math.min(20, Number(item.qty) || 1));
-    // Colour products (atomizer): validate against the product's colours.
-    // A cart saved before the selector existed has no colour — default to
-    // the first (Black) instead of failing the order. Perfumes: no colour.
+    // Colour products (atomizer): colour is MANDATORY (Sad 2026-12-16) —
+    // missing or invalid colour rejects the order, no silent default.
+    // Perfumes have no colours and store none.
     const allowedColors = Array.isArray(p.colors) ? p.colors.filter((c) => c?.name) : [];
     let color = null;
     if (allowedColors.length) {
       const requested = String(item.color || '').trim();
       color = requested
         ? allowedColors.find((c) => c.name.toLowerCase() === requested.toLowerCase())
-        : allowedColors[0];
-      if (!color) return err(`Please choose a valid colour for ${p.name}`);
+        : null;
+      if (!color) return err(`Please choose a colour for ${p.name} — colour is mandatory`);
     }
     // Merge identical lines (same product/size/colour); different colours
     // stay separate lines so the right bottle gets packed.

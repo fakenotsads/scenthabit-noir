@@ -112,8 +112,8 @@ export function Header() {
             <Link href="/shop?cat=Unisex">Unisex</Link>
             <Link href="/track">Track Order</Link>
           </nav>
-          {/* Mobile only (CSS): profile hidden from top header, cart moved
-              to the far left, logo centered. Laptop header unchanged.
+          {/* Mobile only (CSS): profile hidden from top header, logo left,
+              cart icon far right. Laptop header unchanged.
               Profile stays reachable via mobile bottom nav + footer. */}
           <Link href={user ? '/profile' : '/login'} className="icon-btn header-profile" aria-label={user ? 'My profile' : 'Login'}>
             <IconUser /><span className="icon-label">{user ? (user.username || 'Profile') : 'Login'}</span>
@@ -305,6 +305,17 @@ export function cartWarnings(items, products) {
     }
   }
   return warnings;
+}
+
+// Colour is mandatory for colour products (atomizer): a cart line saved
+// before that rule (no colour) must choose one or be removed — never
+// silently default. Returns the offending cart items.
+export function missingColourItems(items, products) {
+  if (!products) return [];
+  return items.filter((i) => {
+    const p = products.find((x) => x.id === i.productId || x.slug === i.slug);
+    return p && Array.isArray(p.colors) && p.colors.some((c) => c?.name) && !String(i.color || '').trim();
+  });
 }
 
 export function ShopError({ error, onRetry }) {
