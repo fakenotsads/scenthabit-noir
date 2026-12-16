@@ -17,7 +17,7 @@ export default function Home() {
   const best = products.filter((p) => p.categories.includes('Best Sellers')).slice(0, 8);
   const fresh = products.filter((p) => p.categories.includes('New Arrivals')).slice(0, 8);
   const count = (cat) => products.filter((p) => p.categories.includes(cat)).length;
-  const cheapest = products.length ? Math.min(...products.flatMap((p) => p.sizes.map((s) => s.price))) : 185;
+  const cheapest = products.length ? Math.min(...products.flatMap((p) => p.sizes.map((s) => s.price))) : 180;
   const brands = data ? [...new Set(products.map((p) => p.brand))] : BRANDS;
   const categories = data
     ? CATEGORIES.filter((c) => count(c.cat) > 0)
