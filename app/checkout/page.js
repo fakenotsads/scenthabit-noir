@@ -23,6 +23,14 @@ export default function Checkout() {
     if (user) setForm((f) => ({ ...f, name: f.name || user.name, phone: f.phone || user.phone, address: f.address || user.address || '', district: f.district || user.district || '' }));
   }, [user]);
 
+  // Coupon applied in the cart carries over to checkout.
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('noir_coupon');
+      if (saved) setForm((f) => (f.coupon ? f : { ...f, coupon: saved }));
+    } catch { /* storage unavailable */ }
+  }, []);
+
   // Bundle vs coupon preview: they never stack, bigger discount wins.
   // Server recomputes both at order creation — this is display only.
   const bundle = bundleFor(items);
@@ -100,6 +108,7 @@ export default function Checkout() {
     try {
       const d = await api('/api/orders', { ...form, items });
       clear();
+      try { localStorage.removeItem('noir_coupon'); } catch { /* ignore */ }
       setDone(d.order);
     } catch (err) { setError(err.message); }
     setBusy(false);

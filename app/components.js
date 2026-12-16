@@ -102,7 +102,7 @@ export function CartProvider({ children }) {
   const count = items.reduce((s, i) => s + i.qty, 0);
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
 
-  return <CartCtx.Provider value={{ items, add, setQty, clear, count, subtotal, user, setUser }}>{children}</CartCtx.Provider>;
+  return <CartCtx.Provider value={{ items, add, setQty, clear, replace: save, count, subtotal, user, setUser }}>{children}</CartCtx.Provider>;
 }
 
 export function Header() {
