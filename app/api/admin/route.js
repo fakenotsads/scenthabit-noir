@@ -194,6 +194,7 @@ export async function POST(req) {
       outside: Math.max(0, Number(body.outside) || 0),
       freeOver: Math.max(0, Number(body.freeOver) || 0),
       whatsapp: String(body.whatsapp || '').replace(/\D/g, ''),
+      premiumBottleUpgrade: Math.min(1000, Math.max(0, Number(body.premiumBottleUpgrade) || 0)),
     };
     const settings = current.id ? await update('settings', current.id, data) : await insert('settings', data);
     return NextResponse.json({ settings });

@@ -98,7 +98,7 @@ export default function Checkout() {
       <h2>Checkout</h2>
       <p className="sub">Cash on Delivery — pay when you receive your parcel.</p>
       {error && <div className="error">{error}</div>}
-      {cartWarnings(items, data?.products).map((w, k) => (
+      {cartWarnings(items, data?.products, data?.settings).map((w, k) => (
         <div className="error" key={k} role="alert"><IconAlert /> {w}</div>
       ))}
       {noColour.map((i) => (

@@ -501,8 +501,23 @@ footer.site{padding-bottom:40px}
 @media(prefers-reduced-motion:reduce){.colour-block.attention .colour-grid{animation:none}}
 
 /* Bundle deal strip + hints + strikethrough list price */
-.deal-strip{display:block;background:#1d1608;border-bottom:1px solid var(--gold);color:var(--gold2);text-align:center;font-size:14px;padding:11px 14px}
+.deal-strip{display:block;background:#1d1608;border-bottom:1px solid var(--gold);color:var(--gold2);text-align:center;font-size:15px;line-height:1.55;padding:14px 16px}
 .deal-strip b{color:#fff}
+.deal-strip .deal-pct{color:var(--gold);font-weight:800;white-space:nowrap}
 .deal-in{display:block}
+@media(max-width:760px){
+  .deal-strip{font-size:15px;line-height:1.6;padding:16px 18px}
+  .trust-in{gap:12px 26px;padding:16px 18px;line-height:1.5}
+}
 .deal-hint{color:#6fce8b;font-size:13px;margin:10px 0 0;line-height:1.6}
 .strike{text-decoration:line-through;color:var(--muted)}
+
+/* Bottle choice on perfume pages: standard vs premium atomizer upgrade */
+.bottle-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px;max-width:520px}
+.bottle-card{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:12px 14px;min-height:44px;background:none;border:1px solid var(--line);color:var(--muted);cursor:pointer;font-family:inherit}
+.bottle-card b{color:var(--text);font-size:14px;line-height:1.35}
+.bottle-card .bottle-price{color:var(--gold2);font-weight:700;font-size:14px}
+.bottle-card small{font-size:12px;line-height:1.45}
+.bottle-card.on{border-color:var(--gold);outline:2px solid var(--gold)}
+.bottle-card.on b{color:var(--gold2)}
+@media(max-width:760px){.bottle-grid{max-width:none}}

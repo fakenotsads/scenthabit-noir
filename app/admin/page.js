@@ -702,6 +702,8 @@ export default function Admin() {
               <input type="number" min="0" value={settingsForm.outside} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, outside: e.target.value }); }} />
               <label>Free delivery over ৳</label>
               <input type="number" min="0" value={settingsForm.freeOver} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, freeOver: e.target.value }); }} />
+              <label>Premium atomizer bottle upgrade (10ml perfume) +৳</label>
+              <input type="number" min="0" value={settingsForm.premiumBottleUpgrade ?? 149} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, premiumBottleUpgrade: e.target.value }); }} />
               <label>WhatsApp number (with country code)</label>
               <input value={settingsForm.whatsapp} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, whatsapp: e.target.value }); }} placeholder="8801610844204" />
               <button className="btn" style={{ marginTop: 18 }}>Save Settings</button>

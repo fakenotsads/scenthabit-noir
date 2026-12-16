@@ -7,8 +7,11 @@ import { IconUser, IconCart, IconHome, IconBag, IconPackage, IconWhatsApp, IconC
 
 export const taka = (n) => '৳' + Number(n || 0).toLocaleString('en-IN');
 // Cart/order line label; colour only when the item has one (atomizer),
-// so old orders and perfumes render exactly as before.
-export const itemLabel = (i) => `${i.name} ${i.ml}ml${i.color ? ` · ${i.color}` : ''}`;
+// so old orders and perfumes render exactly as before. Premium-bottle
+// perfume lines name the bottle + colour + upgrade charge.
+export const itemLabel = (i) => (i.premiumBottle
+  ? `${i.name} ${i.ml}ml · Premium Atomizer Bottle — Colour: ${i.color || '?'} (+${taka(i.upgradePrice ?? 149)})`
+  : `${i.name} ${i.ml}ml${i.color ? ` · ${i.color}` : ''}`);
 
 // Discount rows for an order (bundle deal and coupon never stack, so at
 // most one of these shows; old orders simply have neither).
@@ -74,18 +77,23 @@ export function CartProvider({ children }) {
     }).catch(() => {});
   }, []);
 
-  const add = (product, size, color = null) => {
-    // Same product + size + colour merges; a different colour is its own
-    // cart line so Sad packs the right bottle.
+  const add = (product, size, color = null, opts = {}) => {
+    // Same product + size + colour (+ premium bottle) merges; a different
+    // colour or bottle choice is its own cart line so Sad packs the
+    // right bottle. Premium upgrade price rides on the line; the order
+    // API recomputes it from settings and never trusts this value.
     const colorName = color?.name || '';
-    const key = `${product.id}-${size.ml}${colorName ? `-${colorName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : ''}`;
+    const premium = !!opts.premiumBottle;
+    const upgradePrice = premium ? Math.max(0, Number(opts.upgradePrice) || 0) : 0;
+    const key = `${product.id}-${size.ml}${premium ? '-premium' : ''}${colorName ? `-${colorName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : ''}`;
     const found = items.find((i) => i.key === key);
     const next = found
       ? items.map((i) => (i.key === key ? { ...i, qty: i.qty + 1 } : i))
       : [...items, {
         key, productId: product.id, slug: product.slug, name: product.name, brand: product.brand,
-        image: color?.image || product.image, ml: size.ml, price: size.price, qty: 1,
+        image: color?.image || product.image, ml: size.ml, price: size.price + upgradePrice, qty: 1,
         ...(colorName ? { color: colorName } : {}),
+        ...(premium ? { premiumBottle: true, upgradePrice } : {}),
       }];
     save(next);
   };
@@ -289,7 +297,7 @@ export function useShop() {
 
 // Cart/checkout revalidation against fresh shop data: warn about price or
 // stock changes without touching cart contents or typed form fields.
-export function cartWarnings(items, products) {
+export function cartWarnings(items, products, settings) {
   if (!products) return [];
   const warnings = [];
   for (const i of items) {
@@ -297,8 +305,12 @@ export function cartWarnings(items, products) {
     if (!p) { warnings.push(`${i.name} is no longer available in the shop.`); continue; }
     const size = p.sizes.find((s) => s.ml === i.ml);
     if (!size) { warnings.push(`${i.name} ${i.ml}ml size is no longer available.`); continue; }
-    if (size.price !== i.price) {
-      warnings.push(`${i.name} ${i.ml}ml price changed: ${taka(i.price)} → ${taka(size.price)}. Remove and re-add to use the new price.`);
+    const expected = size.price + (i.premiumBottle ? Math.max(0, Number(settings?.premiumBottleUpgrade ?? i.upgradePrice ?? 149) || 0) : 0);
+    if (expected !== i.price) {
+      warnings.push(`${i.name} ${i.ml}ml price changed: ${taka(i.price)} → ${taka(expected)}. Remove and re-add to use the new price.`);
+    }
+    if (i.premiumBottle && i.ml !== 10) {
+      warnings.push(`${i.name} — premium atomizer bottle is only available with 10ml. Remove and re-add.`);
     }
     if ((p.stockMl ?? 0) < i.ml * i.qty) {
       warnings.push(`${i.name} ${i.ml}ml × ${i.qty} — only ${p.stockMl ?? 0}ml stock left.`);
@@ -313,8 +325,10 @@ export function cartWarnings(items, products) {
 export function missingColourItems(items, products) {
   if (!products) return [];
   return items.filter((i) => {
+    if (String(i.color || '').trim()) return false;
+    if (i.premiumBottle) return true; // premium bottle colour is mandatory
     const p = products.find((x) => x.id === i.productId || x.slug === i.slug);
-    return p && Array.isArray(p.colors) && p.colors.some((c) => c?.name) && !String(i.color || '').trim();
+    return p && Array.isArray(p.colors) && p.colors.some((c) => c?.name);
   });
 }
 

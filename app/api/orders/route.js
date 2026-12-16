@@ -38,6 +38,9 @@ export async function POST(req) {
   if (!name || !/^01\d{9}$/.test(phone) || !address) return err('Name, valid phone and address are required');
 
   const products = await all('products');
+  const shopSettings = await getSettings();
+  const upgradePrice = Math.max(0, Number(shopSettings.premiumBottleUpgrade ?? 149) || 0);
+  const atomizer = products.find((x) => x.categories?.includes('Atomizer') && x.active !== false);
   const lines = [];
   let subtotal = 0;
   for (const item of items) {
@@ -48,34 +51,55 @@ export async function POST(req) {
     const qty = Math.max(1, Math.min(20, Number(item.qty) || 1));
     // Colour products (atomizer): colour is MANDATORY (Sad 2026-12-16) —
     // missing or invalid colour rejects the order, no silent default.
-    // Perfumes have no colours and store none.
-    const allowedColors = Array.isArray(p.colors) ? p.colors.filter((c) => c?.name) : [];
+    // Premium atomizer upgrade on a perfume (Sad 2026-12-16): 10ml only,
+    // colour mandatory from the atomizer's colours, price recomputed
+    // here from settings (client-sent price/upgrade never trusted).
+    const premium = !!item.premiumBottle;
+    const isAtomizer = !!p.categories?.includes('Atomizer');
+    let allowedColors = Array.isArray(p.colors) ? p.colors.filter((c) => c?.name) : [];
+    if (premium) {
+      if (isAtomizer) return err('Premium bottle upgrade is for perfumes, not the atomizer itself');
+      if (size.ml !== 10) return err(`Premium atomizer bottle is only available with 10ml — ${p.name} ${size.ml}ml cannot use it`);
+      if (!atomizer) return err('Premium atomizer bottle is currently unavailable');
+      allowedColors = Array.isArray(atomizer.colors) ? atomizer.colors.filter((c) => c?.name) : [];
+      if (!allowedColors.length) return err('Premium atomizer bottle is currently unavailable');
+    }
     let color = null;
-    if (allowedColors.length) {
+    if (premium || allowedColors.length) {
       const requested = String(item.color || '').trim();
       color = requested
         ? allowedColors.find((c) => c.name.toLowerCase() === requested.toLowerCase())
         : null;
       if (!color) return err(`Please choose a colour for ${p.name} — colour is mandatory`);
     }
-    // Merge identical lines (same product/size/colour); different colours
-    // stay separate lines so the right bottle gets packed.
+    const linePrice = size.price + (premium ? upgradePrice : 0);
+    // Merge identical lines (same product/size/bottle/colour); different
+    // colours or bottle choices stay separate so the right bottle packs.
     const existing = lines.find((l) => l.productId === p.id && l.ml === size.ml
-      && (l.color || '') === (color?.name || ''));
+      && !!l.premiumBottle === premium && (l.color || '') === (color?.name || ''));
     if (existing) existing.qty = Math.min(20, existing.qty + qty);
     else {
       lines.push({
         productId: p.id, slug: p.slug, name: p.name, brand: p.brand,
-        image: color?.image || p.image, ml: size.ml, qty, price: size.price,
+        image: color?.image || p.image, ml: size.ml, qty, price: linePrice,
         ...(color ? { color: color.name } : {}),
+        ...(premium ? { premiumBottle: true, upgradePrice } : {}),
       });
     }
-    subtotal += size.price * qty;
+    subtotal += linePrice * qty;
   }
   // Aggregate stock check per product (two colours of one atomizer draw
   // from the same stock pool).
   const mlByProduct = new Map();
-  for (const l of lines) mlByProduct.set(l.productId, (mlByProduct.get(l.productId) || 0) + l.ml * l.qty);
+  for (const l of lines) {
+    mlByProduct.set(l.productId, (mlByProduct.get(l.productId) || 0) + l.ml * l.qty);
+    // Each premium upgrade also consumes one atomizer bottle from the
+    // atomizer product's stock pool (placeholder units-as-ml: 10 per
+    // bottle), checked + decremented with everything else below.
+    if (l.premiumBottle && atomizer) {
+      mlByProduct.set(atomizer.id, (mlByProduct.get(atomizer.id) || 0) + 10 * l.qty);
+    }
+  }
   for (const [productId, ml] of mlByProduct) {
     const p = products.find((x) => x.id === productId);
     if ((p.stockMl ?? 0) < ml) return err(`${p.name} is out of stock for that size`);
