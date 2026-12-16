@@ -12,6 +12,7 @@ export default function ProductClient({ slug }) {
   const router = useRouter();
   const [ml, setMl] = useState(5);
   const [imgIdx, setImgIdx] = useState(0);
+  const [colorName, setColorName] = useState('');
   const touchX = useRef(null);
   const [reviews, setReviews] = useState(null);
   const seenRef = useRef(null);
@@ -38,13 +39,28 @@ export default function ProductClient({ slug }) {
       window.removeEventListener('focus', tick);
     };
   }, [slug, ratingCount]);
-  useEffect(() => { setImgIdx(0); }, [slug]);
+  useEffect(() => { setImgIdx(0); setColorName(''); }, [slug]);
   const size = shown?.sizes.find((s) => s.ml === ml) || shown?.sizes[0];
   const gallery = shown
     ? (Array.isArray(shown.images) && shown.images.length ? shown.images : [shown.image].filter(Boolean))
     : [];
   const curImg = gallery[Math.min(imgIdx, Math.max(gallery.length - 1, 0))];
   const isAtomizer = !!shown?.categories?.includes('Atomizer');
+  // Colour selector (atomizer): default first colour (Black), synced both
+  // ways with the gallery — pick a colour, its photo shows; tap/swipe to a
+  // colour's photo, that colour becomes selected.
+  const colors = Array.isArray(shown?.colors) ? shown.colors.filter((c) => c?.name) : [];
+  const selectedColor = colors.find((c) => c.name === colorName) || colors[0] || null;
+  const pickColor = (c) => {
+    setColorName(c.name);
+    const i = gallery.indexOf(c.image);
+    if (i >= 0) setImgIdx(i);
+  };
+  const pickImage = (i) => {
+    setImgIdx(i);
+    const c = colors.find((x) => x.image === gallery[i]);
+    if (c) setColorName(c.name);
+  };
   const related = data?.products.filter((p) => p.brand === shown?.brand && p.slug !== slug).slice(0, 4) || [];
 
   if (error) return <div className="wrap section"><div className="error">{error}</div></div>;
@@ -52,7 +68,7 @@ export default function ProductClient({ slug }) {
   if (!shown) return <div className="wrap section"><h2>Product not found</h2><p><Link href="/shop">Back to shop</Link></p></div>;
 
   const soldOut = wasVisible || (shown.stockMl ?? 0) < size.ml;
-  const waText = encodeURIComponent(`Assalamu alaikum, I want to order ${shown.name} ${size.ml}ml (${taka(size.price)})`);
+  const waText = encodeURIComponent(`Assalamu alaikum, I want to order ${shown.name} ${size.ml}ml${selectedColor ? ` — Colour: ${selectedColor.name}` : ''} (${taka(size.price)})`);
   return (
     <div className="wrap section fade-in">
       <p className="sub"><Link href="/shop"><IconArrowLeft size={13} /> Shop</Link> / {shown.brand}</p>
@@ -65,7 +81,7 @@ export default function ProductClient({ slug }) {
               const dx = e.changedTouches[0].clientX - touchX.current;
               touchX.current = null;
               if (Math.abs(dx) > 40) {
-                setImgIdx((i) => (i + (dx < 0 ? 1 : -1) + gallery.length) % gallery.length);
+                pickImage((imgIdx + (dx < 0 ? 1 : -1) + gallery.length) % gallery.length);
               }
             }}
           >
@@ -75,9 +91,9 @@ export default function ProductClient({ slug }) {
             <div className="gallery-thumbs" role="tablist" aria-label="Product photos">
               {gallery.map((src, i) => (
                 <button key={src + i} type="button" role="tab" aria-selected={i === imgIdx}
-                  aria-label={`Photo ${i + 1} of ${gallery.length}`}
+                  aria-label={colors.find((c) => c.image === src)?.name || `Photo ${i + 1} of ${gallery.length}`}
                   className={`gallery-thumb ${i === imgIdx ? 'on' : ''}`}
-                  onClick={() => setImgIdx(i)}>
+                  onClick={() => pickImage(i)}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={src} alt="" loading="lazy" />
                 </button>
@@ -98,6 +114,26 @@ export default function ProductClient({ slug }) {
           )}
           <p style={{ color: 'var(--muted)', lineHeight: 1.7 }}>{shown.description}</p>
           <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 8 }}>{shown.categories.join(' · ')}</p>
+          {colors.length > 0 && (
+            <>
+              <label>Choose colour: <b style={{ color: 'var(--gold2)' }}>{selectedColor.name}</b></label>
+              <div className="colour-grid" role="radiogroup" aria-label="Choose colour">
+                {colors.map((c) => (
+                  <button key={c.name} type="button" role="radio"
+                    aria-checked={selectedColor.name === c.name}
+                    className={`colour-tile ${selectedColor.name === c.name ? 'on' : ''}`}
+                    onClick={() => pickColor(c)}>
+                    {c.image && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={c.image} alt="" loading="lazy" />
+                    )}
+                    <span className="colour-name">{c.name}</span>
+                    {selectedColor.name === c.name && <span className="colour-selected">Selected</span>}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           <label>{isAtomizer ? 'Size' : 'Decant size'}</label>
           <div className="sizes">
             {shown.sizes.map((s) => (
@@ -111,7 +147,9 @@ export default function ProductClient({ slug }) {
             {wasVisible ? 'Unavailable' : soldOut ? 'Sold out' : 'In stock'} · Cash on Delivery · Dhaka ৳70 / Outside ৳130
           </p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button className="btn" disabled={soldOut} onClick={() => { add(shown, size); router.push('/cart'); }}>Add to Cart</button>
+            <button className="btn" disabled={soldOut} onClick={() => { add(shown, size, selectedColor); router.push('/cart'); }}>
+              Add to Cart{selectedColor ? ` — ${selectedColor.name}` : ''}
+            </button>
             <a className="btn ghost" href={`https://wa.me/8801610844204?text=${waText}`} target="_blank" rel="noreferrer">Order on WhatsApp</a>
           </div>
           <div className="trust-row" style={{ marginTop: 22 }}>
@@ -120,9 +158,9 @@ export default function ProductClient({ slug }) {
         </div>
       </div>
       <div className="sticky-atc">
-        <span className="sticky-atc-price">{taka(size.price)} <small>/ {size.ml}ml</small></span>
-        <button className="btn" disabled={soldOut} onClick={() => { add(shown, size); router.push('/cart'); }}>
-          {soldOut ? 'Sold Out' : <><IconCart size={17} /> Add to Cart</>}
+        <span className="sticky-atc-price">{taka(size.price)} <small>/ {size.ml}ml{selectedColor ? ` · ${selectedColor.name}` : ''}</small></span>
+        <button className="btn" disabled={soldOut} onClick={() => { add(shown, size, selectedColor); router.push('/cart'); }}>
+          {soldOut ? 'Sold Out' : <><IconCart size={17} /> Add to Cart{selectedColor ? ` — ${selectedColor.name}` : ''}</>}
         </button>
       </div>
       <section className="section">

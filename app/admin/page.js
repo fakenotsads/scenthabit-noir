@@ -1,7 +1,7 @@
 'use client';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { api, taka, useCart, Stars } from '../components';
+import { api, taka, useCart, Stars, itemLabel } from '../components';
 import { sizeProfit, PROFIT_SIZES } from '../../lib/profit';
 import { IconBell, IconChart, IconLock, IconAlert, IconRefresh, IconArrowLeft, IconExternal } from '../icons';
 
@@ -146,13 +146,14 @@ export default function Admin() {
   const editProduct = (p) => setProductForm({
     id: p.id, name: p.name, brand: p.brand, description: p.description || '', image: p.image || '',
     images: Array.isArray(p.images) && p.images.length ? [...p.images] : (p.image ? [p.image] : []),
+    colors: Array.isArray(p.colors) ? p.colors.map((c) => ({ name: c.name || '', image: c.image || '' })) : [],
     categories: p.categories || [], stockMl: p.stockMl ?? 0, active: p.active !== false,
     badge: derivedBadge(p),
     prices: Object.fromEntries([3, 5, 10, 15, 30].map((ml) => [ml, p.sizes.find((s) => s.ml === ml)?.price ?? ''])),
   });
 
   const blankProduct = () => setProductForm({
-    name: '', brand: '', description: '', image: '', images: [], categories: [], stockMl: 300,
+    name: '', brand: '', description: '', image: '', images: [], colors: [], categories: [], stockMl: 300,
     active: true, badge: '', prices: { 3: '', 5: '', 10: '', 15: '', 30: '' },
   });
 
@@ -200,7 +201,7 @@ export default function Admin() {
                     <tr key={o.id}>
                       <td data-label="Order"><b>{o.code}</b><br /><small>{new Date(o.createdAt).toLocaleString()}</small></td>
                       <td data-label="Customer">{o.customer.name}<br />{o.customer.phone}<br /><small>{o.customer.address} ({o.customer.zone})</small></td>
-                      <td data-label="Items">{o.items.map((i, k) => <div key={k}>{i.name} {i.ml}ml × {i.qty}</div>)}</td>
+                      <td data-label="Items">{o.items.map((i, k) => <div key={k}>{itemLabel(i)} × {i.qty}</div>)}</td>
                       <td data-label="Total">{taka(o.total)}<br /><small>COD</small></td>
                       <td data-label="Est. profit">{o.estProfit == null ? <small>—</small> : <b style={{ color: o.estProfit >= 0 ? '#6fce8b' : 'var(--red)' }}>{taka(Math.round(o.estProfit))}</b>}</td>
                       <td data-label="Status">
@@ -364,7 +365,7 @@ export default function Admin() {
                 </div>
                 <details style={{ marginTop: 14 }}>
                   <summary style={{ color: 'var(--muted)', cursor: 'pointer', fontSize: 13 }}>
-                    Description &amp; image
+                    Description, images &amp; colours
                   </summary>
                   <label>Description</label>
                   <textarea rows={2} value={productForm.description}
@@ -409,6 +410,38 @@ export default function Admin() {
                         ...productForm, images: [...(productForm.images || []), ''],
                       })}>
                       + Add image
+                    </button>
+                  </div>
+                  <label>Colours (optional — customer picks one, e.g. atomizer; first is default)</label>
+                  <div className="img-list">
+                    {(productForm.colors || []).map((c, i) => {
+                      const setColors = (colors) => setProductForm({ ...productForm, colors });
+                      const patch = (field, value) => {
+                        const next = productForm.colors.map((x, j) => (j === i ? { ...x, [field]: value } : x));
+                        setColors(next);
+                      };
+                      return (
+                        <div className="img-row" key={i}>
+                          {c.image
+                            // eslint-disable-next-line @next/next/no-img-element
+                            ? <img src={c.image} alt="" />
+                            : <span style={{ width: 44, flex: 'none' }} />}
+                          <input value={c.name} placeholder="Colour name" style={{ maxWidth: 160 }}
+                            aria-label={`Colour ${i + 1} name`}
+                            onChange={(e) => patch('name', e.target.value)} />
+                          <input value={c.image} placeholder="Photo /products/… or https://…"
+                            aria-label={`Colour ${i + 1} photo`}
+                            onChange={(e) => patch('image', e.target.value)} />
+                          <button type="button" className="btn dark" aria-label="Remove colour"
+                            onClick={() => setColors(productForm.colors.filter((_, x) => x !== i))}>✕</button>
+                        </div>
+                      );
+                    })}
+                    <button type="button" className="btn dark" style={{ alignSelf: 'flex-start' }}
+                      onClick={() => setProductForm({
+                        ...productForm, colors: [...(productForm.colors || []), { name: '', image: '' }],
+                      })}>
+                      + Add colour
                     </button>
                   </div>
                 </details>
@@ -514,7 +547,7 @@ export default function Admin() {
                   {data.abandonedCarts.map((c) => (
                     <tr key={c.id}>
                       <td><b>{c.name}</b> (@{c.username})<br />{c.phone}</td>
-                      <td>{c.items.map((i, k) => <div key={k}>{i.name} {i.ml}ml × {i.qty}</div>)}</td>
+                      <td>{c.items.map((i, k) => <div key={k}>{itemLabel(i)} × {i.qty}</div>)}</td>
                       <td>{taka(c.total)}</td>
                       <td>{new Date(c.updatedAt).toLocaleString()}</td>
                       <td><a className="btn dark" style={{ padding: '6px 11px' }} target="_blank" rel="noreferrer"
@@ -750,7 +783,7 @@ export default function Admin() {
                 <thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead>
                 <tbody>
                   {invoice.items.map((i, k) => (
-                    <tr key={k}><td>{i.name} {i.ml}ml</td><td>{i.qty}</td><td>{taka(i.price * i.qty)}</td></tr>
+                    <tr key={k}><td>{itemLabel(i)}</td><td>{i.qty}</td><td>{taka(i.price * i.qty)}</td></tr>
                   ))}
                   <tr><td>Subtotal</td><td></td><td>{taka(invoice.subtotal)}</td></tr>
                   {invoice.discount > 0 && <tr><td>Coupon {invoice.couponCode}</td><td></td><td>−{taka(invoice.discount)}</td></tr>}

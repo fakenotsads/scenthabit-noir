@@ -6,6 +6,9 @@ import Image from 'next/image';
 import { IconUser, IconCart, IconHome, IconBag, IconPackage, IconWhatsApp, IconCheck, IconStar } from './icons';
 
 export const taka = (n) => '৳' + Number(n || 0).toLocaleString('en-IN');
+// Cart/order line label; colour only when the item has one (atomizer),
+// so old orders and perfumes render exactly as before.
+export const itemLabel = (i) => `${i.name} ${i.ml}ml${i.color ? ` · ${i.color}` : ''}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function api(url, body) {
@@ -55,12 +58,19 @@ export function CartProvider({ children }) {
     }).catch(() => {});
   }, []);
 
-  const add = (product, size) => {
-    const key = `${product.id}-${size.ml}`;
+  const add = (product, size, color = null) => {
+    // Same product + size + colour merges; a different colour is its own
+    // cart line so Sad packs the right bottle.
+    const colorName = color?.name || '';
+    const key = `${product.id}-${size.ml}${colorName ? `-${colorName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : ''}`;
     const found = items.find((i) => i.key === key);
     const next = found
       ? items.map((i) => (i.key === key ? { ...i, qty: i.qty + 1 } : i))
-      : [...items, { key, productId: product.id, slug: product.slug, name: product.name, brand: product.brand, image: product.image, ml: size.ml, price: size.price, qty: 1 }];
+      : [...items, {
+        key, productId: product.id, slug: product.slug, name: product.name, brand: product.brand,
+        image: color?.image || product.image, ml: size.ml, price: size.price, qty: 1,
+        ...(colorName ? { color: colorName } : {}),
+      }];
     save(next);
   };
   const setQty = (key, qty) => save(items.map((i) => (i.key === key ? { ...i, qty } : i)).filter((i) => i.qty > 0));
@@ -181,9 +191,17 @@ export function ProductCard({ product }) {
           ))}
         </div>
         <div className="price">{taka(size.price)} <small>/ {size.ml}ml{product.categories?.includes('Atomizer') ? ' bottle' : ' decant'}</small></div>
-        <button className="btn" disabled={soldOut} onClick={() => { add(product, size); setAdded(true); setTimeout(() => setAdded(false), 1400); }}>
-          {soldOut ? 'Sold Out' : added ? <>Added <IconCheck size={14} /></> : 'Add to Cart'}
-        </button>
+        {Array.isArray(product.colors) && product.colors.length > 0 ? (
+          // Colour products: no silent default — customer picks the colour
+          // on the product page so the right bottle gets packed.
+          soldOut
+            ? <button className="btn" disabled>Sold Out</button>
+            : <Link href={`/product/${product.slug}`} className="btn">Choose Colour</Link>
+        ) : (
+          <button className="btn" disabled={soldOut} onClick={() => { add(product, size); setAdded(true); setTimeout(() => setAdded(false), 1400); }}>
+            {soldOut ? 'Sold Out' : added ? <>Added <IconCheck size={14} /></> : 'Add to Cart'}
+          </button>
+        )}
       </div>
     </div>
   );

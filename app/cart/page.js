@@ -24,7 +24,7 @@ export default function Cart() {
               <div className="row" key={i.key} style={{ alignItems: 'center' }}>
                 <span>
                   <b>{i.name}</b><br />
-                  <small style={{ color: 'var(--muted)' }}>{i.brand} · {i.ml}ml · {taka(i.price)}</small>
+                  <small style={{ color: 'var(--muted)' }}>{i.brand} · {i.ml}ml{i.color ? ` · Colour: ${i.color}` : ''} · {taka(i.price)}</small>
                 </span>
                 <span className="qty">
                   <button onClick={() => setQty(i.key, i.qty - 1)}>−</button>

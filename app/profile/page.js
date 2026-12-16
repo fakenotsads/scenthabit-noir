@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api, taka, useCart } from '../components';
+import { api, taka, useCart, itemLabel } from '../components';
 import { IconStar, IconCheck } from '../icons';
 
 export default function Profile() {
@@ -137,7 +137,7 @@ export default function Profile() {
             return (
               <div key={k}>
                 <div className="row">
-                  <span>{i.name} {i.ml}ml × {i.qty}</span><span>{taka(i.price * i.qty)}</span>
+                  <span>{itemLabel(i)} × {i.qty}</span><span>{taka(i.price * i.qty)}</span>
                 </div>
                 {o.status !== 'cancelled' && (
                   <div className="review-box">

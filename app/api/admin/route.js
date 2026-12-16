@@ -119,6 +119,19 @@ export async function POST(req) {
       .map((s) => String(s || '').trim()).filter(Boolean).slice(0, 10);
     const image = images[0]
       || (p.image !== undefined ? String(p.image) : (existing?.image || ''));
+    // Colours (atomizer): editable name+photo list. Omitted = preserve
+    // existing; provided list is sanitised + deduped by name.
+    let colors = existing?.colors || [];
+    if (Array.isArray(p.colors)) {
+      const seen = new Set();
+      colors = [];
+      for (const c of p.colors.slice(0, 10)) {
+        const name = String(c?.name || '').trim().slice(0, 40);
+        if (!name || seen.has(name.toLowerCase())) continue;
+        seen.add(name.toLowerCase());
+        colors.push({ name, image: String(c?.image || '').trim() });
+      }
+    }
     const data = {
       name: String(p.name).trim(),
       brand: String(p.brand || '').trim() || existing?.brand || 'ScentHabit',
@@ -126,6 +139,7 @@ export async function POST(req) {
       description: p.description !== undefined ? String(p.description) : (existing?.description || ''),
       image,
       images: images.length ? images : (image ? [image] : []),
+      colors,
       badge: String(p.badge || '').trim().slice(0, 40),
       sizes, stockMl, active: p.active !== false,
     };

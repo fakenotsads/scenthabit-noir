@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api, taka, useCart, useShop, cartWarnings } from '../components';
+import { api, taka, useCart, useShop, cartWarnings, itemLabel } from '../components';
 import { IconAlert, IconCheck, IconArrowLeft } from '../icons';
 
 export default function Checkout() {
@@ -45,7 +45,10 @@ export default function Checkout() {
             setCopied(true); setTimeout(() => setCopied(false), 1600);
           }}>{copied ? <>Copied <IconCheck size={13} /></> : 'Copy order number'}</button>
         </p>
-        <p className="sub">Total {taka(done.total)} — Cash on Delivery. We will confirm soon.<br />
+        {(done.items || []).map((i, k) => (
+          <div className="row" key={k} style={{ textAlign: 'left' }}><span>{itemLabel(i)} × {i.qty}</span><span>{taka(i.price * i.qty)}</span></div>
+        ))}
+        <p className="sub" style={{ marginTop: 12 }}>Total {taka(done.total)} — Cash on Delivery. We will confirm soon.<br />
           You can also see this order anytime in My Profile → My Orders.</p>
         <Link href={`/track?code=${encodeURIComponent(done.code)}`} className="btn">Track Order</Link>{' '}
         <Link href="/profile" className="btn ghost">My Orders</Link>
@@ -89,7 +92,7 @@ export default function Checkout() {
         <input value={form.coupon} onChange={(e) => setForm({ ...form, coupon: e.target.value })} placeholder="SC10" />
         <div style={{ marginTop: 18 }}>
           {items.map((i) => (
-            <div className="row" key={i.key}><span>{i.name} {i.ml}ml × {i.qty}</span><span>{taka(i.price * i.qty)}</span></div>
+            <div className="row" key={i.key}><span>{itemLabel(i)} × {i.qty}</span><span>{taka(i.price * i.qty)}</span></div>
           ))}
           <div className="row"><span>Subtotal</span><span>{taka(subtotal)}</span></div>
           <div className="row"><span>Delivery</span><span>{delivery === 0 ? 'FREE' : taka(delivery)}</span></div>

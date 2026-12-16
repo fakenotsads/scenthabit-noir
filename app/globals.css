@@ -483,3 +483,13 @@ footer.site{padding-bottom:40px}
 .img-row img{width:44px;height:44px;object-fit:cover;border:1px solid var(--line);border-radius:2px;flex:none;background:#101012}
 .img-row input{flex:1;min-width:0}
 .img-row button{min-width:40px;min-height:44px;padding:6px 10px}
+
+/* Colour selector (atomizer): photo tiles like Sad's approved preview */
+.colour-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 6px;max-width:420px}
+.colour-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0 0 8px;background:none;border:1px solid var(--line);color:var(--muted);text-align:left;min-height:44px;cursor:pointer;font-family:inherit}
+.colour-tile img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#101012}
+.colour-tile .colour-name{font-size:13px;padding:6px 8px 0}
+.colour-tile .colour-selected{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--gold2);padding:0 8px}
+.colour-tile.on{border-color:var(--gold);outline:2px solid var(--gold);color:var(--gold2)}
+.colour-tile.on .colour-name{font-weight:700}
+@media(max-width:760px){.colour-grid{max-width:none}}

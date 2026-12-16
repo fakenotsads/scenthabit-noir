@@ -45,9 +45,39 @@ export async function POST(req) {
     const size = p.sizes.find((s) => s.ml === Number(item.ml));
     if (!size) return err(`Size unavailable for ${p.name}`);
     const qty = Math.max(1, Math.min(20, Number(item.qty) || 1));
-    if ((p.stockMl ?? 0) < size.ml * qty) return err(`${p.name} is out of stock for that size`);
-    lines.push({ productId: p.id, slug: p.slug, name: p.name, brand: p.brand, image: p.image, ml: size.ml, qty, price: size.price });
+    // Colour products (atomizer): validate against the product's colours.
+    // A cart saved before the selector existed has no colour — default to
+    // the first (Black) instead of failing the order. Perfumes: no colour.
+    const allowedColors = Array.isArray(p.colors) ? p.colors.filter((c) => c?.name) : [];
+    let color = null;
+    if (allowedColors.length) {
+      const requested = String(item.color || '').trim();
+      color = requested
+        ? allowedColors.find((c) => c.name.toLowerCase() === requested.toLowerCase())
+        : allowedColors[0];
+      if (!color) return err(`Please choose a valid colour for ${p.name}`);
+    }
+    // Merge identical lines (same product/size/colour); different colours
+    // stay separate lines so the right bottle gets packed.
+    const existing = lines.find((l) => l.productId === p.id && l.ml === size.ml
+      && (l.color || '') === (color?.name || ''));
+    if (existing) existing.qty = Math.min(20, existing.qty + qty);
+    else {
+      lines.push({
+        productId: p.id, slug: p.slug, name: p.name, brand: p.brand,
+        image: color?.image || p.image, ml: size.ml, qty, price: size.price,
+        ...(color ? { color: color.name } : {}),
+      });
+    }
     subtotal += size.price * qty;
+  }
+  // Aggregate stock check per product (two colours of one atomizer draw
+  // from the same stock pool).
+  const mlByProduct = new Map();
+  for (const l of lines) mlByProduct.set(l.productId, (mlByProduct.get(l.productId) || 0) + l.ml * l.qty);
+  for (const [productId, ml] of mlByProduct) {
+    const p = products.find((x) => x.id === productId);
+    if ((p.stockMl ?? 0) < ml) return err(`${p.name} is out of stock for that size`);
   }
 
   let discount = 0;
@@ -70,9 +100,9 @@ export async function POST(req) {
     payment: 'Cash on Delivery', status: 'placed', createdAt: Date.now(),
   });
 
-  for (const line of lines) {
-    const p = products.find((x) => x.id === line.productId);
-    await update('products', p.id, { stockMl: Math.max(0, (p.stockMl ?? 0) - line.ml * line.qty) });
+  for (const [productId, ml] of mlByProduct) {
+    const p = products.find((x) => x.id === productId);
+    await update('products', p.id, { stockMl: Math.max(0, (p.stockMl ?? 0) - ml) });
   }
   const cart = await findOne('carts', (c) => c.userId === user.id);
   if (cart) await update('carts', cart.id, { items: [], total: 0, updatedAt: Date.now() });
