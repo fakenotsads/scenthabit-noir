@@ -19,7 +19,7 @@ export default function Home() {
   const best = products.filter((p) => p.categories.includes('Best Sellers')).slice(0, 8);
   const fresh = products.filter((p) => p.categories.includes('New Arrivals')).slice(0, 8);
   const count = (cat) => products.filter((p) => p.categories.includes(cat)).length;
-  const cheapest = products.length ? Math.min(...products.flatMap((p) => p.sizes.map((s) => s.price))) : 179;
+  const cheapest = products.length ? Math.min(...products.flatMap((p) => p.sizes.map((s) => s.price))) : 180;
   const brands = data ? [...new Set(products.map((p) => p.brand))] : BRANDS;
   // Atomizer is a bottle, not a perfume: keep hero brand line + count honest.
   const perfumeBrands = brands.filter((b) => b !== 'ScentHabit');

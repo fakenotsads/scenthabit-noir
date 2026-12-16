@@ -34,7 +34,7 @@ export const metadata = {
     template: '%s | ScentHabit',
   },
   description:
-    'Premium 100% original perfume decants in Bangladesh — Rasasi, Armaf, Khadlaj, Lattafa & French Avenue in 3/5/10/15/30ml, from ৳179. Cash on Delivery nationwide, Dhaka ৳70 / outside ৳130.',
+    'Premium 100% original perfume decants in Bangladesh — Rasasi, Armaf, Khadlaj, Lattafa & French Avenue in 3/5/10/15/30ml, from ৳180. Cash on Delivery nationwide, Dhaka ৳70 / outside ৳130.',
   keywords: [
     'perfume decant Bangladesh', 'original perfume decant', 'Lattafa decant', 'Armaf decant',
     'Rasasi Hawas decant', 'Khadlaj decant', 'Armaf decant', 'perfume Dhaka', 'ScentHabit',
@@ -47,13 +47,13 @@ export const metadata = {
     url: SITE_URL,
     title: 'ScentHabit — Original Perfume Decants in Bangladesh',
     description:
-      'Premium original perfume decants from ৳179 — 3/5/10/15/30ml, Cash on Delivery anywhere in Bangladesh.',
+      'Premium original perfume decants from ৳180 — 3/5/10/15/30ml, Cash on Delivery anywhere in Bangladesh.',
     images: [{ url: '/products/khadlaj-island-dreams.jpg', width: 800, height: 800, alt: 'ScentHabit original perfume decants' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'ScentHabit — Original Perfume Decants in Bangladesh',
-    description: 'Premium original perfume decants from ৳179. Cash on Delivery nationwide.',
+    description: 'Premium original perfume decants from ৳180. Cash on Delivery nationwide.',
     images: ['/products/khadlaj-island-dreams.jpg'],
   },
   robots: { index: true, follow: true },
@@ -66,7 +66,7 @@ const orgJsonLd = {
   url: SITE_URL,
   description: 'Original perfume decants in Bangladesh, Cash on Delivery nationwide.',
   telephone: '+8801610844204',
-  priceRange: '৳179–৳1,949',
+  priceRange: '৳180–৳1,819',
   currenciesAccepted: 'BDT',
   paymentAccepted: 'Cash on Delivery',
   areaServed: 'BD',

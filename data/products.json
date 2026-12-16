@@ -671,23 +671,23 @@
   "sizes": [
    {
     "ml": 3,
-    "price": 179
+    "price": 185
    },
    {
     "ml": 5,
-    "price": 279
+    "price": 255
    },
    {
     "ml": 10,
-    "price": 449
+    "price": 429
    },
    {
     "ml": 15,
-    "price": 659
+    "price": 579
    },
    {
     "ml": 30,
-    "price": 1279
+    "price": 1209
    }
   ]
  },
@@ -2063,19 +2063,19 @@
   "sizes": [
    {
     "ml": 3,
-    "price": 189
+    "price": 195
    },
    {
     "ml": 5,
-    "price": 289
+    "price": 275
    },
    {
     "ml": 10,
-    "price": 479
+    "price": 469
    },
    {
     "ml": 15,
-    "price": 689
+    "price": 639
    },
    {
     "ml": 30,
