@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api, taka, useCart, useShop } from '../components';
+import { api, taka, useCart, useShop, cartWarnings } from '../components';
 
 export default function Checkout() {
   const { items, subtotal, clear, user } = useCart();
@@ -12,6 +12,7 @@ export default function Checkout() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (user) setForm((f) => ({ ...f, name: f.name || user.name, phone: f.phone || user.phone, address: f.address || user.address || '' }));
@@ -35,10 +36,18 @@ export default function Checkout() {
     return (
       <div className="wrap section form-box panel" style={{ textAlign: 'center' }}>
         <h2>Order placed ✓</h2>
-        <p className="sub">Order ID: <b style={{ color: 'var(--gold2)' }}>{done.code}</b><br />
-          Total {taka(done.total)} — Cash on Delivery. We will confirm soon.</p>
-        <Link href="/track" className="btn">Track Order</Link>{' '}
-        <Link href="/shop" className="btn ghost">Continue Shopping</Link>
+        <p className="sub" style={{ marginBottom: 4 }}>Your order number — save it to track your parcel:</p>
+        <div className="order-code big">{done.code}</div>
+        <p style={{ margin: '10px 0 16px' }}>
+          <button type="button" className="btn dark" onClick={async () => {
+            try { await navigator.clipboard.writeText(done.code); } catch { /* clipboard unavailable */ }
+            setCopied(true); setTimeout(() => setCopied(false), 1600);
+          }}>{copied ? 'Copied ✓' : 'Copy order number'}</button>
+        </p>
+        <p className="sub">Total {taka(done.total)} — Cash on Delivery. We will confirm soon.<br />
+          You can also see this order anytime in My Profile → My Orders.</p>
+        <Link href={`/track?code=${encodeURIComponent(done.code)}`} className="btn">Track Order</Link>{' '}
+        <Link href="/profile" className="btn ghost">My Orders</Link>
       </div>
     );
   }
@@ -60,11 +69,14 @@ export default function Checkout() {
       <h2>Checkout</h2>
       <p className="sub">Cash on Delivery — pay when you receive your parcel.</p>
       {error && <div className="error">{error}</div>}
+      {cartWarnings(items, data?.products).map((w, k) => (
+        <div className="error" key={k} role="alert">⚠ {w}</div>
+      ))}
       <form className="panel" onSubmit={submit}>
         <label>Full name</label>
         <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <label>Phone number</label>
-        <input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="01XXXXXXXXX" />
+        <input required inputMode="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="01XXXXXXXXX" />
         <label>Full address</label>
         <textarea required rows={3} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="House, road, area, district" />
         <label>Delivery zone</label>

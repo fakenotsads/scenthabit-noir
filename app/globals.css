@@ -260,3 +260,106 @@ input,select,textarea{border-radius:2px}
   .prod-name{font-size:18px}
   .prod-edit{padding:16px 14px}
 }
+
+/* --- Reviews, order numbers, admin refresh --- */
+.stars{color:#4a4a50;letter-spacing:2px;white-space:nowrap}
+.stars .star.on{color:var(--gold)}
+.card-rating{color:var(--gold2);font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.verified-badge{color:#6fce8b;font-weight:700}
+.review-card{margin-bottom:12px}
+.review-admin{padding:16px}
+.review-admin-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.order-card{margin-bottom:14px}
+.order-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:8px}
+.order-label{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.order-code{font-family:var(--font-display),var(--font-sans),sans-serif;font-size:26px;font-weight:700;letter-spacing:.06em;color:var(--gold2)}
+.order-code.big{font-size:40px;margin:8px 0}
+.copy-btn{padding:7px 14px;margin-left:10px;vertical-align:middle}
+.review-box{border:1px dashed var(--line);border-radius:2px;padding:12px;margin:4px 0 12px}
+.review-stars{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin-bottom:8px}
+.star-btn{background:none;border:none;color:#4a4a50;font-size:30px;line-height:1;padding:6px;min-width:44px;min-height:44px}
+.star-btn.on{color:var(--gold)}
+.review-submit{margin-top:10px}
+.admin-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.admin-refresh{display:flex;align-items:center;gap:10px;color:var(--muted);flex-wrap:wrap}
+.new-order-alert{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#12261a;border:1px solid #2a6e45;color:#c9f2d8;border-radius:2px;padding:14px 16px;margin:14px 0;font-size:16px}
+
+/* --- Mobile compatibility pass (Sad: unusable on mobile) --- */
+html,body{overflow-x:clip}
+img{max-width:100%}
+input,select,textarea{font-size:16px;min-height:48px}
+textarea{min-height:0}
+.btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center}
+.chip{min-height:44px}
+.size{min-height:42px;padding:9px 13px}
+.icon-btn{min-height:44px;display:inline-flex;align-items:center;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qty button{width:42px;height:42px}
+.row{flex-wrap:wrap;overflow-wrap:anywhere}
+.panel{overflow-wrap:anywhere}
+.modal{max-height:92dvh;overflow-y:auto}
+@media(max-width:760px){
+  .wrap{padding:0 12px}
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .topbar{font-size:10px;letter-spacing:.08em;padding:7px 6px}
+  .header-in{gap:8px;padding:10px 0}
+  .logo{font-size:19px}
+  .icon-btn{padding:8px 10px;font-size:12px}
+  .bottom-nav{padding-bottom:env(safe-area-inset-bottom)}
+  .bottom-nav a{padding:14px 0;font-size:13px;min-height:52px}
+  .wa-float{right:12px;bottom:calc(76px + env(safe-area-inset-bottom));width:50px;height:50px}
+  footer.site{padding-bottom:120px}
+  .footer-grid{grid-template-columns:1fr;gap:18px}
+  .section{padding:26px 0}
+  .panel{padding:16px 14px}
+  .form-box{margin:16px auto}
+  .grid{gap:10px}
+  .card .body{padding:11px;gap:6px}
+  .card h3{font-size:16px}
+  .price{font-size:18px}
+  .card .btn{padding:12px 8px;font-size:12px}
+  .size{padding:8px 10px;font-size:12px}
+  .filters{gap:8px}
+  .filters input{flex:1 1 100%}
+  .filters select{flex:1 1 40%;min-width:0}
+  .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+  .chip{flex:none}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+  .stat-grid{grid-template-columns:1fr 1fr;gap:10px}
+  .stat{padding:13px}
+  .stat b{font-size:20px}
+  .hero-in{padding:40px 12px 38px}
+  .hero h1{font-size:clamp(36px,11vw,52px)}
+  .hero p{font-size:15px}
+  .hero-stats{gap:20px;flex-wrap:wrap;margin-top:32px}
+  .hero-cta .btn{flex:1 1 140px}
+  .cat-grid{gap:10px}
+  .cat-tile{padding:18px 14px}
+  .track-steps div{font-size:9px}
+  .order-code{font-size:23px}
+  .order-code.big{font-size:34px}
+  .modal-bg{padding:10px;align-items:flex-end}
+  .modal{padding:20px 16px}
+  .prod-row{flex-wrap:wrap}
+  .prod-row .btn{flex:1 1 100%}
+  .admin-head h2{font-size:24px}
+  .new-order-alert .btn{flex:1 1 120px}
+  /* admin tables become stacked cards — no sideways scrolling */
+  .table-scroll{overflow-x:visible}
+  table.resp-table thead{display:none}
+  table.resp-table,table.resp-table tbody,table.resp-table tr,table.resp-table td{display:block;width:100%}
+  table.resp-table tr{border:1px solid var(--line);border-radius:2px;padding:10px 12px;margin-bottom:12px;background:var(--panel2)}
+  table.resp-table td{border-bottom:none;padding:6px 0;overflow-wrap:anywhere}
+  table.resp-table td::before{content:attr(data-label);display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+  table.resp-table td .btn{min-height:44px}
+  table.resp-table select{width:100%!important;min-height:48px}
+}
+@media(max-width:380px){
+  .logo{font-size:17px}
+  .grid{gap:8px}
+  .card .body{padding:9px}
+  .card h3{font-size:15px}
+}
+/* .section vertical padding was wiping .wrap side padding (content touched
+   screen edges on mobile) — restore horizontal padding on wrapped sections */
+.wrap.section{padding-left:16px;padding-right:16px}
+@media(max-width:760px){.wrap.section{padding-left:12px;padding-right:12px}}

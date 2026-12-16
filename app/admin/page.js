@@ -1,7 +1,7 @@
 'use client';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { api, taka, useCart } from '../components';
+import { api, taka, useCart, Stars } from '../components';
 
 const STATUSES = ['placed', 'confirmed', 'dispatched', 'delivered', 'cancelled'];
 
@@ -20,12 +20,62 @@ export default function Admin() {
   const [customerSearch, setCustomerSearch] = useState('');
   const [productSearch, setProductSearch] = useState('');
   const [deleteConfirm, setDeleteConfirm] = useState(null); // product to delete
+  const [reviewConfirm, setReviewConfirm] = useState(null); // {review, action}
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [newOrderAlert, setNewOrderAlert] = useState([]);
+  const [settingsDirty, setSettingsDirty] = useState(false);
+  // Refs so background polling never clobbers typing or open dialogs.
+  const editRef = useRef({});
+  editRef.current = {
+    product: !!productForm,
+    coupon: !!couponForm.code,
+    settings: settingsDirty,
+    modal: !!(confirm || deleteConfirm || reviewConfirm || invoice),
+  };
+  const dataRef = useRef(null);
+  dataRef.current = data;
 
-  const load = useCallback(() => {
-    api('/api/admin').then((d) => { setData(d); setSettingsForm(d.settings); }).catch((e) => setError(e.message));
+  const load = useCallback(async (force = false) => {
+    try {
+      const d = await api('/api/admin');
+      const prev = dataRef.current;
+      if (prev) {
+        const prevCodes = new Set(prev.orders.map((o) => o.code));
+        const fresh = d.orders.filter((o) => !prevCodes.has(o.code));
+        if (fresh.length) setNewOrderAlert((cur) => [...new Set([...cur, ...fresh.map((o) => o.code)])]);
+      }
+      const keep = force ? {} : editRef.current;
+      setData(prev ? {
+        ...d,
+        products: keep.product ? prev.products : d.products,
+        coupons: keep.coupon ? prev.coupons : d.coupons,
+        settings: keep.settings ? prev.settings : d.settings,
+      } : d);
+      if (force || !editRef.current.settings) setSettingsForm(d.settings);
+      setLastUpdated(new Date());
+    } catch (e) {
+      if (!dataRef.current) setError(e.message);
+    }
   }, []);
 
   useEffect(() => { if (user?.role === 'admin') load(); }, [user, load]);
+
+  // Auto-refresh every 15s while visible + on focus/return, so new orders
+  // appear without reloading the browser. Paused while a dialog is open.
+  useEffect(() => {
+    if (user?.role !== 'admin') return undefined;
+    const tick = () => {
+      if (document.visibilityState === 'visible' && !editRef.current.modal) load();
+    };
+    const timer = setInterval(tick, 15000);
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('focus', tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('focus', tick);
+    };
+  }, [user, load]);
 
   if (user === undefined) return <div className="wrap section">Loading…</div>;
 
@@ -60,7 +110,7 @@ export default function Admin() {
 
   const act = async (body, okMsg) => {
     setError(''); setMsg('');
-    try { await api('/api/admin', body); setMsg(okMsg); load(); return true; }
+    try { await api('/api/admin', body); setMsg(okMsg); await load(true); return true; }
     catch (e) { setError(e.message); return false; }
   };
 
@@ -99,7 +149,20 @@ export default function Admin() {
 
   return (
     <div className="wrap section">
-      <h2>Admin Panel {data?.stats.newOrders > 0 && <span className="status placed">{data.stats.newOrders} new order{data.stats.newOrders > 1 ? 's' : ''}</span>}</h2>
+      <div className="admin-head">
+        <h2>Admin Panel {data?.stats.newOrders > 0 && <span className="status placed">{data.stats.newOrders} new order{data.stats.newOrders > 1 ? 's' : ''}</span>}</h2>
+        <span className="admin-refresh">
+          {lastUpdated && <small>Updated {lastUpdated.toLocaleTimeString()} · auto-refresh on</small>}
+          <button type="button" className="btn dark" onClick={() => load()}>↻ Refresh</button>
+        </span>
+      </div>
+      {newOrderAlert.length > 0 && (
+        <div className="new-order-alert" role="alert">
+          <span>🔔 New order{newOrderAlert.length > 1 ? 's' : ''}: <b>{newOrderAlert.join(', ')}</b></span>
+          <button type="button" className="btn" onClick={() => { setTab('orders'); setNewOrderAlert([]); }}>View Orders</button>
+          <button type="button" className="btn dark" onClick={() => setNewOrderAlert([])}>Dismiss</button>
+        </div>
+      )}
       {error && <div className="error">{error}</div>}
       {msg && <div className="ok">{msg}</div>}
       {!data && <p>Loading…</p>}
@@ -113,23 +176,23 @@ export default function Admin() {
             <div className="stat"><b>{data.stats.products}</b><span>Products</span></div>
           </div>
           <div className="tabs">
-            {[['orders', `Orders${data.stats.newOrders ? ` (${data.stats.newOrders} new)` : ''}`], ['customers', `Customers (${(data.customers || []).length})`], ['products', 'Products'], ['carts', `Abandoned Carts (${data.abandonedCarts.length})`], ['coupons', 'Coupons'], ['settings', 'Settings']].map(([k, label]) => (
+            {[['orders', `Orders${data.stats.newOrders ? ` (${data.stats.newOrders} new)` : ''}`], ['customers', `Customers (${(data.customers || []).length})`], ['products', 'Products'], ['reviews', `Reviews (${(data.reviews || []).length})`], ['carts', `Abandoned Carts (${data.abandonedCarts.length})`], ['coupons', 'Coupons'], ['settings', 'Settings']].map(([k, label]) => (
               <button key={k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{label}</button>
             ))}
           </div>
 
           {tab === 'orders' && (
             <div className="table-scroll panel">
-              <table>
+              <table className="resp-table">
                 <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Invoice</th></tr></thead>
                 <tbody>
                   {data.orders.map((o) => (
                     <tr key={o.id}>
-                      <td><b>{o.code}</b><br /><small>{new Date(o.createdAt).toLocaleString()}</small></td>
-                      <td>{o.customer.name}<br />{o.customer.phone}<br /><small>{o.customer.address} ({o.customer.zone})</small></td>
-                      <td>{o.items.map((i, k) => <div key={k}>{i.name} {i.ml}ml × {i.qty}</div>)}</td>
-                      <td>{taka(o.total)}<br /><small>COD</small></td>
-                      <td>
+                      <td data-label="Order"><b>{o.code}</b><br /><small>{new Date(o.createdAt).toLocaleString()}</small></td>
+                      <td data-label="Customer">{o.customer.name}<br />{o.customer.phone}<br /><small>{o.customer.address} ({o.customer.zone})</small></td>
+                      <td data-label="Items">{o.items.map((i, k) => <div key={k}>{i.name} {i.ml}ml × {i.qty}</div>)}</td>
+                      <td data-label="Total">{taka(o.total)}<br /><small>COD</small></td>
+                      <td data-label="Status">
                         {o.status === 'cancelled' ? (
                           <span className="status cancelled" title="Cancelled — status closed, can't be reverted">cancelled 🔒</span>
                         ) : (
@@ -139,7 +202,7 @@ export default function Admin() {
                           </select>
                         )}
                       </td>
-                      <td><button className="btn dark" style={{ padding: '7px 12px' }} onClick={() => setInvoice(o)}>Print</button></td>
+                      <td data-label="Invoice"><button className="btn dark" style={{ padding: '7px 12px' }} onClick={() => setInvoice(o)}>Print</button></td>
                     </tr>
                   ))}
                   {data.orders.length === 0 && <tr><td colSpan={6}>No orders yet.</td></tr>}
@@ -161,24 +224,24 @@ export default function Admin() {
                     placeholder="Search by name, username or phone…" style={{ maxWidth: 420 }} />
                 </p>
                 <div className="table-scroll panel">
-                  <table>
+                  <table className="resp-table">
                     <thead><tr><th>Customer</th><th>Phone</th><th>Joined</th><th>Orders</th><th>Total spent</th><th>Last order</th><th>Contact</th></tr></thead>
                     <tbody>
                       {shown.map((c) => (
                         <tr key={c.id}>
-                          <td>
+                          <td data-label="Customer">
                             <b>{c.name || '—'}</b>{c.username ? <><br /><small>@{c.username}</small></> : null}
                             {c.email ? <><br /><small>{c.email}</small></> : null}
                             {c.address ? <><br /><small>{c.address}</small></> : null}
                           </td>
-                          <td>{c.phone || '—'}</td>
-                          <td>{c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '—'}</td>
-                          <td>{c.totalOrders}</td>
-                          <td>{taka(c.totalSpent)}</td>
-                          <td>{c.lastOrderCode
+                          <td data-label="Phone">{c.phone || '—'}</td>
+                          <td data-label="Joined">{c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '—'}</td>
+                          <td data-label="Orders">{c.totalOrders}</td>
+                          <td data-label="Total spent">{taka(c.totalSpent)}</td>
+                          <td data-label="Last order">{c.lastOrderCode
                             ? <><b>{c.lastOrderCode}</b><br /><small>{new Date(c.lastOrderAt).toLocaleDateString()} · {c.lastOrderStatus}</small></>
                             : '—'}</td>
-                          <td style={{ whiteSpace: 'nowrap' }}>
+                          <td data-label="Contact">
                             {c.phone && (
                               <>
                                 <a className="btn dark" style={{ padding: '6px 11px' }} href={`tel:+88${c.phone}`}>Call</a>{' '}
@@ -361,6 +424,38 @@ export default function Admin() {
             );
           })()}
 
+          {tab === 'reviews' && (
+            <div className="prod-list">
+              {(data.reviews || []).map((r) => (
+                <div className="panel review-admin" key={r.id}>
+                  <div className="review-admin-head">
+                    <span>
+                      <b>{r.productName}</b> <small style={{ color: 'var(--muted)' }}>({r.brand})</small>
+                      <br /><Stars value={r.rating} /> <b>{r.rating}/5</b>
+                      {r.hidden && <span className="hidden-badge" style={{ marginLeft: 8 }}>HIDDEN</span>}
+                    </span>
+                    <small style={{ color: 'var(--muted)' }}>{new Date(r.createdAt).toLocaleDateString()}</small>
+                  </div>
+                  <p style={{ margin: '10px 0', lineHeight: 1.6 }}>{r.text}</p>
+                  <p style={{ color: 'var(--muted)', fontSize: 13 }}>
+                    {r.name}{r.username ? ` (@${r.username})` : ''} · Order <b>{r.orderCode}</b> · Verified buyer
+                  </p>
+                  <p style={{ display: 'flex', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+                    <button type="button" className="btn dark"
+                      onClick={() => setReviewConfirm({ review: r, action: r.hidden ? 'show' : 'hide' })}>
+                      {r.hidden ? 'Show on product page' : 'Hide from product page'}
+                    </button>
+                    <button type="button" className="btn delete-outline"
+                      onClick={() => setReviewConfirm({ review: r, action: 'delete' })}>Delete</button>
+                  </p>
+                </div>
+              ))}
+              {(data.reviews || []).length === 0 && (
+                <div className="panel">No reviews yet. Customers can review from My Orders after ordering.</div>
+              )}
+            </div>
+          )}
+
           {tab === 'carts' && (
             <div className="table-scroll panel">
               <table>
@@ -405,15 +500,15 @@ export default function Admin() {
           )}
 
           {tab === 'settings' && settingsForm && (
-            <form className="panel" style={{ maxWidth: 480 }} onSubmit={async (e) => { e.preventDefault(); await act({ action: 'saveSettings', ...settingsForm }, 'Settings saved ✓'); }}>
+            <form className="panel" style={{ maxWidth: 480 }} onSubmit={async (e) => { e.preventDefault(); if (await act({ action: 'saveSettings', ...settingsForm }, 'Settings saved ✓')) setSettingsDirty(false); }}>
               <label>Delivery — Inside Dhaka ৳</label>
-              <input type="number" min="0" value={settingsForm.dhaka} onChange={(e) => setSettingsForm({ ...settingsForm, dhaka: e.target.value })} />
+              <input type="number" min="0" value={settingsForm.dhaka} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, dhaka: e.target.value }); }} />
               <label>Delivery — Outside Dhaka ৳</label>
-              <input type="number" min="0" value={settingsForm.outside} onChange={(e) => setSettingsForm({ ...settingsForm, outside: e.target.value })} />
+              <input type="number" min="0" value={settingsForm.outside} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, outside: e.target.value }); }} />
               <label>Free delivery over ৳</label>
-              <input type="number" min="0" value={settingsForm.freeOver} onChange={(e) => setSettingsForm({ ...settingsForm, freeOver: e.target.value })} />
+              <input type="number" min="0" value={settingsForm.freeOver} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, freeOver: e.target.value }); }} />
               <label>WhatsApp number (with country code)</label>
-              <input value={settingsForm.whatsapp} onChange={(e) => setSettingsForm({ ...settingsForm, whatsapp: e.target.value })} placeholder="8801610844204" />
+              <input value={settingsForm.whatsapp} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, whatsapp: e.target.value }); }} placeholder="8801610844204" />
               <button className="btn" style={{ marginTop: 18 }}>Save Settings</button>
             </form>
           )}
@@ -455,6 +550,31 @@ export default function Admin() {
                   setProductForm(null);
                 }
               }}>Delete</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {reviewConfirm && (
+        <div className="modal-bg" onClick={() => setReviewConfirm(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Are you sure?</h3>
+            <p>
+              {reviewConfirm.action === 'delete'
+                ? <>Delete this review of <b>{reviewConfirm.review.productName}</b> by {reviewConfirm.review.name}? This can&apos;t be undone.</>
+                : reviewConfirm.action === 'hide'
+                  ? <>Hide this review of <b>{reviewConfirm.review.productName}</b>? Customers won&apos;t see it on the product page.</>
+                  : <>Show this review of <b>{reviewConfirm.review.productName}</b> on the product page again?</>}
+            </p>
+            <div className="actions">
+              <button className="btn dark" onClick={() => setReviewConfirm(null)}>Cancel</button>
+              <button className={`btn ${reviewConfirm.action === 'delete' ? 'red' : ''}`} onClick={async () => {
+                const { review, action } = reviewConfirm;
+                setReviewConfirm(null);
+                if (action === 'delete') await act({ action: 'deleteReview', id: review.id }, 'Review deleted');
+                else await act({ action: 'toggleReview', id: review.id, hidden: action === 'hide' },
+                  action === 'hide' ? 'Review hidden' : 'Review is visible again');
+              }}>Confirm</button>
             </div>
           </div>
         </div>

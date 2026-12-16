@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, taka, useCart } from '../components';
@@ -11,13 +11,42 @@ export default function Profile() {
   const [form, setForm] = useState({ name: '', email: '', address: '' });
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
+  const [copied, setCopied] = useState('');
+  const [reviewForms, setReviewForms] = useState({}); // key -> {rating, text, saved}
+  const reviewInit = useRef(false);
+
+  const loadOrders = useCallback(() => {
+    api('/api/orders').then((d) => setOrders(d.orders)).catch(() => {});
+  }, []);
 
   useEffect(() => {
-    if (user) {
-      setForm({ name: user.name, email: user.email || '', address: user.address || '' });
-      api('/api/orders').then((d) => setOrders(d.orders)).catch(() => setOrders([]));
+    if (!user) return undefined;
+    setForm({ name: user.name, email: user.email || '', address: user.address || '' });
+    loadOrders();
+    if (!reviewInit.current) {
+      reviewInit.current = true;
+      api('/api/reviews?mine=1').then((d) => {
+        const forms = {};
+        for (const r of d.reviews) {
+          forms[`${r.orderCode}-${r.slug}`] = { rating: r.rating, text: r.text, saved: true };
+        }
+        setReviewForms((cur) => ({ ...forms, ...cur }));
+      }).catch(() => {});
     }
-  }, [user]);
+    // Auto-refresh orders every 20s while visible + on focus, so status
+    // changes appear without reloading. Review text being typed lives in
+    // separate state and is never touched by this refresh.
+    const tick = () => { if (document.visibilityState === 'visible') loadOrders(); };
+    const timer = setInterval(tick, 20000);
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('focus', tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('focus', tick);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, loadOrders]);
 
   if (user === undefined) return <div className="wrap section">Loading…</div>;
   if (!user) {
@@ -42,6 +71,24 @@ export default function Profile() {
     await api('/api/auth', { action: 'logout' }).catch(() => {});
     setUser(null); router.push('/');
   };
+  const copyCode = async (code) => {
+    try { await navigator.clipboard.writeText(code); } catch { /* clipboard unavailable */ }
+    setCopied(code);
+    setTimeout(() => setCopied(''), 1600);
+  };
+  const submitReview = async (order, item) => {
+    const key = `${order.code}-${item.slug}`;
+    const f = reviewForms[key] || {};
+    setMsg(''); setError('');
+    try {
+      await api('/api/reviews', {
+        orderId: order.id, productId: item.productId, slug: item.slug,
+        rating: f.rating || 0, text: f.text || '',
+      });
+      setReviewForms((cur) => ({ ...cur, [key]: { ...f, saved: true } }));
+      setMsg(`Review saved for ${item.name} ✓ Thank you!`);
+    } catch (err) { setError(err.message); }
+  };
 
   return (
     <div className="wrap section" style={{ maxWidth: 820 }}>
@@ -64,20 +111,67 @@ export default function Profile() {
       </form>
 
       <h2 style={{ marginTop: 36 }}>My Orders</h2>
+      <p className="sub">Your order number is on each order — use it to track. This list refreshes automatically.</p>
       {orders === null && <p>Loading orders…</p>}
       {orders?.length === 0 && <p className="sub">No orders yet. <Link href="/shop" style={{ color: 'var(--gold2)' }}>Shop now</Link></p>}
       {orders?.map((o) => (
-        <div className="panel" key={o.id} style={{ marginBottom: 12 }}>
-          <div className="row" style={{ borderBottom: 'none' }}>
-            <span><b>{o.code}</b><br /><small style={{ color: 'var(--muted)' }}>{new Date(o.createdAt).toLocaleString()}</small></span>
-            <span className={`status ${o.status}`}>{o.status}</span>
-            <b>{taka(o.total)}</b>
+        <div className="panel order-card" key={o.id}>
+          <div className="order-head">
+            <span>
+              <small className="order-label">Order number</small>
+              <span className="order-code">{o.code}</span>
+              <button type="button" className="btn dark copy-btn" onClick={() => copyCode(o.code)}>
+                {copied === o.code ? 'Copied ✓' : 'Copy'}
+              </button>
+              <br /><small style={{ color: 'var(--muted)' }}>{new Date(o.createdAt).toLocaleString()}</small>
+            </span>
+            <span style={{ textAlign: 'right' }}>
+              <span className={`status ${o.status}`}>{o.status}</span>
+              <br /><b style={{ fontSize: 18 }}>{taka(o.total)}</b>
+            </span>
           </div>
-          {o.items.map((i, k) => (
-            <div className="row" key={k}><span>{i.name} {i.ml}ml × {i.qty}</span><span>{taka(i.price * i.qty)}</span></div>
-          ))}
+          {o.items.map((i, k) => {
+            const key = `${o.code}-${i.slug}`;
+            const f = reviewForms[key] || { rating: 0, text: '', saved: false };
+            return (
+              <div key={k}>
+                <div className="row">
+                  <span>{i.name} {i.ml}ml × {i.qty}</span><span>{taka(i.price * i.qty)}</span>
+                </div>
+                {o.status !== 'cancelled' && (
+                  <div className="review-box">
+                    <div className="review-stars" role="radiogroup" aria-label={`Rate ${i.name}`}>
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button type="button" key={n}
+                          className={`star-btn ${f.rating >= n ? 'on' : ''}`}
+                          aria-label={`${n} star${n > 1 ? 's' : ''}`}
+                          onClick={() => setReviewForms((cur) => ({
+                            ...cur, [key]: { ...f, rating: n, saved: false },
+                          }))}>★</button>
+                      ))}
+                      <small style={{ color: 'var(--muted)' }}>
+                        {f.saved ? 'Your review ✓ (tap stars to edit)' : `Review ${i.name}`}
+                      </small>
+                    </div>
+                    <textarea rows={2} maxLength={500} placeholder="How was the perfume? Longevity, smell…"
+                      value={f.text}
+                      onChange={(e) => setReviewForms((cur) => ({
+                        ...cur, [key]: { ...f, text: e.target.value, saved: false },
+                      }))} />
+                    <button type="button" className="btn ghost review-submit"
+                      onClick={() => submitReview(o, i)}>
+                      {f.saved ? 'Update Review' : 'Submit Review'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
           <div className="row"><span>Delivery</span><span>{o.delivery === 0 ? 'FREE' : taka(o.delivery)}</span></div>
           {o.discount > 0 && <div className="row"><span>Coupon {o.couponCode}</span><span>−{taka(o.discount)}</span></div>}
+          <p style={{ marginTop: 14 }}>
+            <Link href={`/track?code=${encodeURIComponent(o.code)}`} className="btn">Track Order</Link>
+          </p>
         </div>
       ))}
     </div>

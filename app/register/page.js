@@ -29,13 +29,13 @@ function RegisterInner() {
         <p className="sub">Username is required. Login later with phone/username + password.</p>
         {error && <div className="error">{error}</div>}
         <label>Full name *</label>
-        <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        <input required autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <label>Username *</label>
         <input required autoComplete="username" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} placeholder="e.g. sad123" />
         <label>Phone number *</label>
-        <input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="01XXXXXXXXX" />
+        <input required inputMode="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="01XXXXXXXXX" />
         <label>Email (optional)</label>
-        <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        <input type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         <label>Password *</label>
         <input required type="password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="At least 6 characters" />
         <label className="check">

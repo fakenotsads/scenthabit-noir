@@ -144,7 +144,9 @@ export function Footer() {
 
 export function ProductCard({ product }) {
   const { add } = useCart();
-  const [size, setSize] = useState(product.sizes.find((s) => s.ml === 5) || product.sizes[0]);
+  const [ml, setMl] = useState(5);
+  // Derive size from current product data so auto-refreshed prices show.
+  const size = product.sizes.find((s) => s.ml === ml) || product.sizes[0];
   const [added, setAdded] = useState(false);
   const soldOut = (product.stockMl ?? 0) < size.ml;
   return (
@@ -157,9 +159,12 @@ export function ProductCard({ product }) {
         {product.badge && <span className="prod-badge">{product.badge}</span>}
         <div className="brand">{product.brand}</div>
         <Link href={`/product/${product.slug}`}><h3>{product.name}</h3></Link>
+        {product.ratingCount > 0 && (
+          <div className="card-rating"><Stars value={product.ratingAvg} /> {product.ratingAvg} ({product.ratingCount})</div>
+        )}
         <div className="sizes">
           {product.sizes.map((s) => (
-            <button key={s.ml} className={`size ${size.ml === s.ml ? 'on' : ''}`} onClick={() => setSize(s)}>{s.ml}ml</button>
+            <button key={s.ml} className={`size ${size.ml === s.ml ? 'on' : ''}`} onClick={() => setMl(s.ml)}>{s.ml}ml</button>
           ))}
         </div>
         <div className="price">{taka(size.price)} <small>/ {size.ml}ml decant</small></div>
@@ -171,15 +176,88 @@ export function ProductCard({ product }) {
   );
 }
 
+export function Stars({ value = 0, size = 15 }) {
+  const full = Math.round(value);
+  return (
+    <span className="stars" style={{ fontSize: size }} aria-label={`${value} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <span key={i} className={i <= full ? 'star on' : 'star'}>★</span>
+      ))}
+    </span>
+  );
+}
+
+// Whole-site auto-refresh for shop data (products/prices/stock/badges/
+// ratings/settings): shared cache across pages, poll every 25s while the
+// tab is visible, refresh immediately on focus/return. Background refresh
+// never blanks the page — existing data stays until new data arrives, so
+// scroll, search text and filters are preserved.
+let shopCache = null;
+let shopFetchedAt = 0;
+let shopInflight = null;
+const shopListeners = new Set();
+
+function fetchShop(force = false) {
+  if (shopInflight) return shopInflight;
+  if (!force && Date.now() - shopFetchedAt < 8000) return Promise.resolve(shopCache);
+  shopInflight = api('/api/shop')
+    .then((d) => {
+      shopCache = d;
+      shopFetchedAt = Date.now();
+      shopListeners.forEach((fn) => fn(d));
+      return d;
+    })
+    .finally(() => { shopInflight = null; });
+  return shopInflight;
+}
+
 export function useShop() {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(shopCache);
   const [error, setError] = useState('');
   const load = useCallback(() => {
     setError('');
-    api('/api/shop').then(setData).catch((e) => setError(e.message));
+    fetchShop(true).then(setData).catch((e) => { if (!shopCache) setError(e.message); });
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const onData = (d) => setData(d);
+    shopListeners.add(onData);
+    fetchShop().then((d) => { if (d) setData(d); })
+      .catch((e) => { if (!shopCache) setError(e.message); });
+    const tick = () => {
+      if (document.visibilityState === 'visible') fetchShop(true).catch(() => {});
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') tick(); };
+    const timer = setInterval(tick, 25000);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', tick);
+    return () => {
+      shopListeners.delete(onData);
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', tick);
+    };
+  }, []);
   return { data, error, retry: load };
+}
+
+// Cart/checkout revalidation against fresh shop data: warn about price or
+// stock changes without touching cart contents or typed form fields.
+export function cartWarnings(items, products) {
+  if (!products) return [];
+  const warnings = [];
+  for (const i of items) {
+    const p = products.find((x) => x.id === i.productId || x.slug === i.slug);
+    if (!p) { warnings.push(`${i.name} is no longer available in the shop.`); continue; }
+    const size = p.sizes.find((s) => s.ml === i.ml);
+    if (!size) { warnings.push(`${i.name} ${i.ml}ml size is no longer available.`); continue; }
+    if (size.price !== i.price) {
+      warnings.push(`${i.name} ${i.ml}ml price changed: ${taka(i.price)} → ${taka(size.price)}. Remove and re-add to use the new price.`);
+    }
+    if ((p.stockMl ?? 0) < i.ml * i.qty) {
+      warnings.push(`${i.name} ${i.ml}ml × ${i.qty} — only ${p.stockMl ?? 0}ml stock left.`);
+    }
+  }
+  return warnings;
 }
 
 export function ShopError({ error, onRetry }) {

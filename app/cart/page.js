@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { taka, useCart } from '../components';
+import { taka, useCart, useShop, cartWarnings } from '../components';
 
 export default function Cart() {
   const { items, setQty, subtotal, user } = useCart();
+  const { data } = useShop();
   return (
     <div className="wrap section" style={{ maxWidth: 760 }}>
       <h2>Your Cart</h2>
@@ -14,6 +15,9 @@ export default function Cart() {
         </>
       ) : (
         <>
+          {cartWarnings(items, data?.products).map((w, k) => (
+            <div className="error" key={k} role="alert">⚠ {w}</div>
+          ))}
           <div className="panel">
             {items.map((i) => (
               <div className="row" key={i.key} style={{ alignItems: 'center' }}>

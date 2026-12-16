@@ -15,8 +15,8 @@ async function requireAdmin() {
 export async function GET() {
   await ensureSeed();
   if (!(await requireAdmin())) return err('Admin login required', 401);
-  const [orders, products, coupons, carts, users, settings] = await Promise.all([
-    all('orders'), all('products'), all('coupons'), all('carts'), all('users'), getSettings(),
+  const [orders, products, coupons, carts, users, settings, reviews] = await Promise.all([
+    all('orders'), all('products'), all('coupons'), all('carts'), all('users'), getSettings(), all('reviews'),
   ]);
   const sorted = orders.sort((a, b) => b.createdAt - a.createdAt);
   // Customer list for the admin CUSTOMERS tab. Only safe fields are exposed —
@@ -55,6 +55,14 @@ export async function GET() {
     customers,
     products,
     coupons,
+    reviews: reviews
+      .map((r) => ({
+        id: r.id, slug: r.slug, productName: r.productName, brand: r.brand,
+        name: r.name, username: r.username, orderCode: r.orderCode,
+        rating: r.rating, text: r.text, hidden: r.hidden === true,
+        createdAt: r.createdAt, updatedAt: r.updatedAt || r.createdAt,
+      }))
+      .sort((a, b) => b.createdAt - a.createdAt),
     abandonedCarts: carts.filter((c) => c.items?.length).sort((a, b) => b.updatedAt - a.updatedAt),
     settings,
     stats: {
@@ -63,6 +71,7 @@ export async function GET() {
       newOrders: sorted.filter((o) => o.status === 'placed').length,
       customers: users.filter((u) => u.role !== 'admin').length,
       products: products.length,
+      reviews: reviews.length,
     },
   });
 }
@@ -119,6 +128,20 @@ export async function POST(req) {
     if (!existing) return err('Product not found', 404);
     // Orders keep their own item snapshots, so deleting never breaks past orders.
     await remove('products', body.id);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === 'toggleReview') {
+    const existing = await findOne('reviews', (r) => r.id === body.id);
+    if (!existing) return err('Review not found', 404);
+    const review = await update('reviews', body.id, { hidden: body.hidden === true });
+    return NextResponse.json({ review: { id: review.id, hidden: review.hidden === true } });
+  }
+
+  if (action === 'deleteReview') {
+    const existing = await findOne('reviews', (r) => r.id === body.id);
+    if (!existing) return err('Review not found', 404);
+    await remove('reviews', body.id);
     return NextResponse.json({ ok: true });
   }
 
