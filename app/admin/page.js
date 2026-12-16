@@ -594,10 +594,6 @@ export default function Admin() {
               setProfitDirty(true);
               setProfitForm({ ...profitForm, products: { ...profitForm.products, [slug]: { ...(profitForm.products[slug] || {}), ...patch } } });
             };
-            const setSig = (slug, ml, v) => {
-              const cur = profitForm.products[slug] || {};
-              setProd(slug, { signature: { ...(cur.signature || {}), [ml]: v } });
-            };
             const rows = [];
             for (const p of live) {
               for (const s of p.sizes) {
@@ -617,8 +613,9 @@ export default function Admin() {
                   <div className="stat"><b>{best ? `${fmt(best.profit)}` : '—'}</b><span>{best ? `Best: ${best.p.name} ${best.ml}ml` : 'Best profit size'}</span></div>
                 </div>
                 <p className="sub" style={{ lineHeight: 1.7 }}>
-                  Profit = our price − (base bottle price ÷ bottle ml × decant ml) − empty bottle cost.
-                  Base price from ScentZone, decant reference from SignatureFrag (checked 2026-12-16).
+                  <b style={{ color: 'var(--text)' }}>Profit = Sell price − ((Full bottle price ÷ 100 × decant ml) + empty bottle cost)</b>
+                  <br />
+                  Full bottle price is editable per product below.
                   Empty bottle: 3ml ৳35 · 5ml ৳40 · 10ml ৳50 (yours); 15ml/30ml are estimates — edit below.
                   Order profit is estimated with current costs, delivery excluded, coupon deducted.
                 </p>
@@ -641,40 +638,30 @@ export default function Admin() {
                       <h3>{p.name}</h3>
                       <p className="sub" style={{ marginBottom: 4 }}>
                         {cfg.basePrice > 0
-                          ? <>Base: {fmt(cfg.basePrice)} / {cfg.bottleMl || 100}ml{cfg.source && <> · <a href={cfg.source} target="_blank" rel="noreferrer" style={{ color: 'var(--gold2)' }}>ScentZone <IconExternal /></a></>}{cfg.signatureRange && <> · Signature range: {cfg.signatureRange} (per-size prices in the table)</>}{cfg.signatureSource && <> · <a href={cfg.signatureSource} target="_blank" rel="noreferrer" style={{ color: 'var(--gold2)' }}>SignatureFrag <IconExternal /></a></>}</>
-                          : <span style={{ color: '#f0b04a' }}><IconAlert size={14} /> Base price not found — enter it below</span>}
+                          ? <>Full bottle: {fmt(cfg.basePrice)} / 100ml = {fmt(cfg.basePrice / 100)} per ml{cfg.source && <> · <a href={cfg.source} target="_blank" rel="noreferrer" style={{ color: 'var(--accent-soft)' }}>price source <IconExternal /></a></>}</>
+                          : <span style={{ color: '#f0b04a' }}><IconAlert size={14} /> Full bottle price not set — enter it below</span>}
                       </p>
                       <div className="field-grid">
-                        <span><label>Base bottle price ৳ (ScentZone)</label>
-                          <input type="number" min="0" value={cfg.basePrice ?? ''} placeholder="Not found — type price"
-                            onChange={(e) => setProd(p.slug, { basePrice: e.target.value })} /></span>
-                        <span><label>Bottle size (ml)</label>
-                          <input type="number" min="1" value={cfg.bottleMl ?? 100}
-                            onChange={(e) => setProd(p.slug, { bottleMl: e.target.value })} /></span>
+                        <span><label>Full bottle price (100ml) ৳</label>
+                          <input type="number" min="0" value={cfg.basePrice ?? ''} placeholder="Type full bottle price"
+                            onChange={(e) => setProd(p.slug, { basePrice: e.target.value, bottleMl: 100 })} /></span>
                       </div>
                       <div className="table-scroll" style={{ marginTop: 14 }}>
                         <table className="resp-table">
-                          <thead><tr><th>Size</th><th>Our price</th><th>Signature price</th><th>Perfume cost</th><th>Bottle</th><th>Total cost</th><th>Profit</th><th>Margin</th><th>Profit @ Signature</th></tr></thead>
+                          <thead><tr><th>Size</th><th>Sell price (ours)</th><th>Perfume cost</th><th>Bottle cost</th><th>Total cost</th><th>Profit</th><th>Margin</th></tr></thead>
                           <tbody>
                             {p.sizes.map((s) => {
                               const r = sizeProfit(profitForm, p.slug, s.ml, s.price);
-                              const sig = Number(cfg.signature?.[s.ml]) || 0;
-                              const sigProfit = sig && r ? sig - r.totalCost : null;
                               return (
                                 <tr key={s.ml}>
                                   <td data-label="Size"><b>{s.ml}ml</b></td>
-                                  <td data-label="Our price">{taka(s.price)}</td>
-                                  <td data-label="Signature price">
-                                    <input type="number" min="0" style={{ maxWidth: 110 }} value={cfg.signature?.[s.ml] ?? ''}
-                                      placeholder="not found" onChange={(e) => setSig(p.slug, s.ml, e.target.value)} />
-                                  </td>
+                                  <td data-label="Sell price (ours)">{taka(s.price)}</td>
                                   <td data-label="Perfume cost">{r ? fmt(r.perfumeCost) : '—'}</td>
-                                  <td data-label="Bottle">{taka(Number(profitForm.emptyBottle?.[s.ml]) || 0)}</td>
+                                  <td data-label="Bottle cost">{taka(Number(profitForm.emptyBottle?.[s.ml]) || 0)}</td>
                                   <td data-label="Total cost">{r ? fmt(r.totalCost) : '—'}</td>
                                   <td data-label="Profit">{r
                                     ? <b style={{ color: r.profit >= 0 ? '#6fce8b' : 'var(--red)' }}>{fmt(r.profit)}</b> : '—'}</td>
                                   <td data-label="Margin">{r ? `${r.margin.toFixed(0)}%` : '—'}</td>
-                                  <td data-label="Profit @ Signature">{sigProfit == null ? '—' : fmt(sigProfit)}</td>
                                 </tr>
                               );
                             })}
