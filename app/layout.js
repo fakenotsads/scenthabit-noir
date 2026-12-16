@@ -27,6 +27,9 @@ const hindSiliguri = Hind_Siliguri({
 
 export const SITE_URL = 'https://scenthabit-noir.vercel.app';
 
+// Look A2 emerald + white: browser chrome matches the emerald background.
+export const viewport = { themeColor: '#06110d' };
+
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
