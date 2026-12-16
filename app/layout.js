@@ -1,6 +1,7 @@
 import './globals.css';
 import { Archivo, Oswald, Hind_Siliguri } from 'next/font/google';
 import { CartProvider, Header, Footer } from './components';
+import { Analytics } from '@vercel/analytics/next';
 
 // Same type system as the owner's reference design: Archivo body/UI +
 // Oswald uppercase display for headings/logo, self-hosted by next/font.
@@ -85,6 +86,7 @@ export default function RootLayout({ children }) {
           <main>{children}</main>
           <Footer />
         </CartProvider>
+        <Analytics />
       </body>
     </html>
   );
