@@ -174,7 +174,6 @@ export function Footer() {
           </div>
           <div className="footer-bottom">
             <span>© {new Date().getFullYear()} ScentHabit — 100% original decants, COD nationwide.</span>
-            <Link href="/admin">Admin panel</Link>
           </div>
         </div>
       </footer>
