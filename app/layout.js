@@ -1,7 +1,6 @@
 import './globals.css';
 import { Archivo, Oswald, Hind_Siliguri } from 'next/font/google';
 import { CartProvider, Header, Footer } from './components';
-import { Analytics } from '@vercel/analytics/next';
 
 // Same type system as the owner's reference design: Archivo body/UI +
 // Oswald uppercase display for headings/logo, self-hosted by next/font.
@@ -52,13 +51,13 @@ export const metadata = {
     title: 'ScentHabit — Original Perfume Decants in Bangladesh',
     description:
       'Premium original perfume decants from ৳180 — 3/5/10/15/30ml, Cash on Delivery anywhere in Bangladesh.',
-    images: [{ url: '/products/khadlaj-island-dreams.jpg', width: 800, height: 800, alt: 'ScentHabit original perfume decants' }],
+    images: [{ url: 'https://scenthabit-noir.vercel.app/og-image-v3.jpg', width: 1200, height: 630, type: 'image/jpeg', alt: 'ScentHabit — Original Perfume Decants in Bangladesh' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'ScentHabit — Original Perfume Decants in Bangladesh',
     description: 'Premium original perfume decants from ৳180. Cash on Delivery nationwide.',
-    images: ['/products/khadlaj-island-dreams.jpg'],
+    images: ['https://scenthabit-noir.vercel.app/og-image-v3.jpg'],
   },
   robots: { index: true, follow: true },
 };
@@ -86,7 +85,6 @@ export default function RootLayout({ children }) {
           <main>{children}</main>
           <Footer />
         </CartProvider>
-        <Analytics />
       </body>
     </html>
   );

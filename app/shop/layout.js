@@ -7,7 +7,7 @@ export const metadata = {
     title: 'Shop All Perfume Decants | ScentHabit',
     description: '6 original perfume decants from ৳180. Cash on Delivery nationwide.',
     url: 'https://scenthabit-noir.vercel.app/shop',
-    images: [{ url: '/products/khadlaj-island-dreams.jpg', width: 800, height: 800, alt: 'ScentHabit decants' }],
+    images: [{ url: 'https://scenthabit-noir.vercel.app/og-image-v3.jpg', width: 1200, height: 630, type: 'image/jpeg', alt: 'ScentHabit — Original Perfume Decants in Bangladesh' }],
   },
 };
 
