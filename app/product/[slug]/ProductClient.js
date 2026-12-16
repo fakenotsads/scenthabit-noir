@@ -11,6 +11,8 @@ export default function ProductClient({ slug }) {
   const { add } = useCart();
   const router = useRouter();
   const [ml, setMl] = useState(5);
+  const [imgIdx, setImgIdx] = useState(0);
+  const touchX = useRef(null);
   const [reviews, setReviews] = useState(null);
   const seenRef = useRef(null);
   const product = data?.products.find((p) => p.slug === slug);
@@ -36,7 +38,13 @@ export default function ProductClient({ slug }) {
       window.removeEventListener('focus', tick);
     };
   }, [slug, ratingCount]);
+  useEffect(() => { setImgIdx(0); }, [slug]);
   const size = shown?.sizes.find((s) => s.ml === ml) || shown?.sizes[0];
+  const gallery = shown
+    ? (Array.isArray(shown.images) && shown.images.length ? shown.images : [shown.image].filter(Boolean))
+    : [];
+  const curImg = gallery[Math.min(imgIdx, Math.max(gallery.length - 1, 0))];
+  const isAtomizer = !!shown?.categories?.includes('Atomizer');
   const related = data?.products.filter((p) => p.brand === shown?.brand && p.slug !== slug).slice(0, 4) || [];
 
   if (error) return <div className="wrap section"><div className="error">{error}</div></div>;
@@ -50,7 +58,32 @@ export default function ProductClient({ slug }) {
       <p className="sub"><Link href="/shop"><IconArrowLeft size={13} /> Shop</Link> / {shown.brand}</p>
       <div className="product-layout">
         <div className="product-img">
-          <Image src={shown.image} alt={shown.name} width={720} height={720} priority sizes="(max-width:760px) 100vw, 540px" />
+          <div
+            onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
+            onTouchEnd={(e) => {
+              if (touchX.current == null || gallery.length < 2) return;
+              const dx = e.changedTouches[0].clientX - touchX.current;
+              touchX.current = null;
+              if (Math.abs(dx) > 40) {
+                setImgIdx((i) => (i + (dx < 0 ? 1 : -1) + gallery.length) % gallery.length);
+              }
+            }}
+          >
+            <Image key={curImg} src={curImg} alt={shown.name} width={720} height={720} priority sizes="(max-width:760px) 100vw, 540px" />
+          </div>
+          {gallery.length > 1 && (
+            <div className="gallery-thumbs" role="tablist" aria-label="Product photos">
+              {gallery.map((src, i) => (
+                <button key={src + i} type="button" role="tab" aria-selected={i === imgIdx}
+                  aria-label={`Photo ${i + 1} of ${gallery.length}`}
+                  className={`gallery-thumb ${i === imgIdx ? 'on' : ''}`}
+                  onClick={() => setImgIdx(i)}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div>
           <div className="brand">{shown.brand}</div>
@@ -61,11 +94,11 @@ export default function ProductClient({ slug }) {
             </p>
           )}
           {wasVisible && (
-            <div className="error" role="alert">This perfume is currently unavailable in the shop.</div>
+            <div className="error" role="alert">This product is currently unavailable in the shop.</div>
           )}
           <p style={{ color: 'var(--muted)', lineHeight: 1.7 }}>{shown.description}</p>
           <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 8 }}>{shown.categories.join(' · ')}</p>
-          <label>Decant size</label>
+          <label>{isAtomizer ? 'Size' : 'Decant size'}</label>
           <div className="sizes">
             {shown.sizes.map((s) => (
               <button key={s.ml} className={`size ${size.ml === s.ml ? 'on' : ''}`} style={{ padding: '9px 14px', fontSize: 14 }} onClick={() => setMl(s.ml)}>
@@ -82,7 +115,7 @@ export default function ProductClient({ slug }) {
             <a className="btn ghost" href={`https://wa.me/8801610844204?text=${waText}`} target="_blank" rel="noreferrer">Order on WhatsApp</a>
           </div>
           <div className="trust-row" style={{ marginTop: 22 }}>
-            <span><IconShield /> 100% Original</span><span><IconPackage size={16} /> Sealed atomizer</span><span><IconCash /> COD nationwide</span>
+            <span><IconShield /> 100% Original</span><span><IconPackage size={16} /> {isAtomizer ? 'Refillable spray bottle' : 'Sealed atomizer'}</span><span><IconCash /> COD nationwide</span>
           </div>
         </div>
       </div>
@@ -96,7 +129,7 @@ export default function ProductClient({ slug }) {
         <h2>Customer Reviews</h2>
         {reviews === null && <p className="sub">Loading reviews…</p>}
         {reviews?.summary.count === 0 && (
-          <p className="sub">No reviews yet. Ordered this perfume? Review it from My Profile → My Orders.</p>
+          <p className="sub">No reviews yet. Ordered this? Review it from My Profile → My Orders.</p>
         )}
         {reviews?.reviews.map((r) => (
           <div className="panel review-card" key={r.id}>

@@ -119,6 +119,7 @@ export function Footer() {
               <p><Link href="/shop">All Products</Link></p>
               <p><Link href="/shop?cat=For%20Men">For Him</Link></p>
               <p><Link href="/shop?cat=Unisex">Unisex</Link></p>
+              <p><Link href="/shop?cat=Atomizer">Atomizer</Link></p>
             </div>
             <div>
               <h4>Brands</h4>
@@ -179,7 +180,7 @@ export function ProductCard({ product }) {
             <button key={s.ml} className={`size ${size.ml === s.ml ? 'on' : ''}`} onClick={() => setMl(s.ml)}>{s.ml}ml</button>
           ))}
         </div>
-        <div className="price">{taka(size.price)} <small>/ {size.ml}ml decant</small></div>
+        <div className="price">{taka(size.price)} <small>/ {size.ml}ml{product.categories?.includes('Atomizer') ? ' bottle' : ' decant'}</small></div>
         <button className="btn" disabled={soldOut} onClick={() => { add(product, size); setAdded(true); setTimeout(() => setAdded(false), 1400); }}>
           {soldOut ? 'Sold Out' : added ? <>Added <IconCheck size={14} /></> : 'Add to Cart'}
         </button>

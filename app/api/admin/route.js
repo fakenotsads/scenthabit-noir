@@ -113,12 +113,19 @@ export async function POST(req) {
     if (!Number.isFinite(stockMl) || stockMl < 0) return err('Invalid stock — enter ml as a number 0 or more');
     const existing = p.id ? await findOne('products', (x) => x.id === p.id) : null;
     if (p.id && !existing) return err('Product not found', 404);
+    // Multiple images: first is the main photo (kept in `image` too, so
+    // cards/cart/old code keep working with single-image products).
+    const images = (Array.isArray(p.images) ? p.images : [])
+      .map((s) => String(s || '').trim()).filter(Boolean).slice(0, 10);
+    const image = images[0]
+      || (p.image !== undefined ? String(p.image) : (existing?.image || ''));
     const data = {
       name: String(p.name).trim(),
       brand: String(p.brand || '').trim() || existing?.brand || 'ScentHabit',
       categories: Array.isArray(p.categories) ? p.categories : (existing?.categories || []),
       description: p.description !== undefined ? String(p.description) : (existing?.description || ''),
-      image: p.image !== undefined ? String(p.image) : (existing?.image || ''),
+      image,
+      images: images.length ? images : (image ? [image] : []),
       badge: String(p.badge || '').trim().slice(0, 40),
       sizes, stockMl, active: p.active !== false,
     };

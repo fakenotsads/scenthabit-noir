@@ -2,13 +2,14 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { ProductCard, ShopError, SkeletonGrid, useShop } from './components';
-import { IconMars, IconVenus, IconDiamond, IconStar, IconShield, IconCash, IconPackage, IconTruck, IconArrowRight } from './icons';
+import { IconMars, IconVenus, IconDiamond, IconStar, IconShield, IconCash, IconPackage, IconTruck, IconArrowRight, IconAtomizer } from './icons';
 
 const CATEGORIES = [
   { label: 'For Him', cat: 'For Men', Icon: IconMars },
   { label: 'For Her', cat: 'For Women', Icon: IconVenus },
   { label: 'Unisex', cat: 'Unisex', Icon: IconDiamond },
   { label: 'Best Sellers', cat: 'Best Sellers', Icon: () => <IconStar size={22} filled /> },
+  { label: 'Atomizer', cat: 'Atomizer', Icon: IconAtomizer, unit: 'product' },
 ];
 const BRANDS = ['Rasasi', 'Armaf', 'Khadlaj', 'Lattafa', 'French Avenue'];
 
@@ -20,6 +21,9 @@ export default function Home() {
   const count = (cat) => products.filter((p) => p.categories.includes(cat)).length;
   const cheapest = products.length ? Math.min(...products.flatMap((p) => p.sizes.map((s) => s.price))) : 180;
   const brands = data ? [...new Set(products.map((p) => p.brand))] : BRANDS;
+  // Atomizer is a bottle, not a perfume: keep hero brand line + count honest.
+  const perfumeBrands = brands.filter((b) => b !== 'ScentHabit');
+  const perfumeCount = products.filter((p) => !p.categories.includes('Atomizer')).length;
   const categories = data
     ? CATEGORIES.filter((c) => count(c.cat) > 0)
     : CATEGORIES.filter((c) => c.cat !== 'For Women');
@@ -33,13 +37,13 @@ export default function Home() {
           <div className="hero-text fade-in">
             <div className="hero-eyebrow">SCENTHABIT · BANGLADESH</div>
             <h1>Original Perfumes,<br /><span>Decants from ৳{cheapest}</span></h1>
-            <p>{brands.join(', ')} — hand-poured decants in 3/5/10/15/30ml. Cash on Delivery anywhere in Bangladesh.</p>
+            <p>{perfumeBrands.join(', ')} — hand-poured decants in 3/5/10/15/30ml. Cash on Delivery anywhere in Bangladesh.</p>
             <div className="hero-cta">
               <Link href="/shop" className="btn">Shop All Perfumes</Link>
               <a className="btn ghost" href="https://wa.me/8801610844204" target="_blank" rel="noreferrer">Order on WhatsApp</a>
             </div>
             <div className="hero-stats">
-              <span><b>{products.length || 5}</b> perfumes</span>
+              <span><b>{perfumeCount || 6}</b> perfumes</span>
               <span><b>৳{cheapest}</b> from</span>
               <span><b>COD</b> nationwide</span>
             </div>
@@ -64,7 +68,7 @@ export default function Home() {
               <Link key={c.cat} href={`/shop?cat=${encodeURIComponent(c.cat)}`} className="cat-tile">
                 <i aria-hidden="true"><c.Icon /></i>
                 <b>{c.label}</b>
-                <span>{data ? `${count(c.cat)} perfumes` : 'Perfume decants'} <IconArrowRight size={13} /></span>
+                <span>{data ? `${count(c.cat)} ${c.unit || 'perfume'}${count(c.cat) === 1 ? '' : 's'}` : 'Perfume decants'} <IconArrowRight size={13} /></span>
               </Link>
             ))}
           </div>

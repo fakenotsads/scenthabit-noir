@@ -133,6 +133,7 @@ export default function Admin() {
       cats.includes('For Men') && 'For Him',
       cats.includes('For Women') && 'For Her',
       cats.includes('Unisex') && 'Unisex',
+      cats.includes('Atomizer') && 'Atomizer',
     ].filter(Boolean);
     return labels.join(' / ') || cats[0] || '—';
   };
@@ -144,13 +145,14 @@ export default function Admin() {
 
   const editProduct = (p) => setProductForm({
     id: p.id, name: p.name, brand: p.brand, description: p.description || '', image: p.image || '',
+    images: Array.isArray(p.images) && p.images.length ? [...p.images] : (p.image ? [p.image] : []),
     categories: p.categories || [], stockMl: p.stockMl ?? 0, active: p.active !== false,
     badge: derivedBadge(p),
     prices: Object.fromEntries([3, 5, 10, 15, 30].map((ml) => [ml, p.sizes.find((s) => s.ml === ml)?.price ?? ''])),
   });
 
   const blankProduct = () => setProductForm({
-    name: '', brand: '', description: '', image: '', categories: [], stockMl: 300,
+    name: '', brand: '', description: '', image: '', images: [], categories: [], stockMl: 300,
     active: true, badge: '', prices: { 3: '', 5: '', 10: '', 15: '', 30: '' },
   });
 
@@ -367,9 +369,48 @@ export default function Admin() {
                   <label>Description</label>
                   <textarea rows={2} value={productForm.description}
                     onChange={(e) => setProductForm({ ...productForm, description: e.target.value })} />
-                  <label>Image URL / path</label>
-                  <input value={productForm.image} placeholder="/products/…"
-                    onChange={(e) => setProductForm({ ...productForm, image: e.target.value })} />
+                  <label>Images (first one is the main photo)</label>
+                  <div className="img-list">
+                    {(productForm.images || []).map((src, i) => {
+                      const setImages = (images) => setProductForm({
+                        ...productForm, images, image: images[0] || '',
+                      });
+                      const move = (dir) => {
+                        const next = [...productForm.images];
+                        const j = i + dir;
+                        if (j < 0 || j >= next.length) return;
+                        [next[i], next[j]] = [next[j], next[i]];
+                        setImages(next);
+                      };
+                      return (
+                        <div className="img-row" key={i}>
+                          {src
+                            // eslint-disable-next-line @next/next/no-img-element
+                            ? <img src={src} alt="" />
+                            : <span style={{ width: 44, flex: 'none' }} />}
+                          <input value={src} placeholder="/products/… or https://…"
+                            aria-label={`Image ${i + 1}${i === 0 ? ' (main)' : ''}`}
+                            onChange={(e) => {
+                              const next = [...productForm.images];
+                              next[i] = e.target.value;
+                              setImages(next);
+                            }} />
+                          <button type="button" className="btn dark" aria-label="Move up"
+                            disabled={i === 0} onClick={() => move(-1)}>↑</button>
+                          <button type="button" className="btn dark" aria-label="Move down"
+                            disabled={i === productForm.images.length - 1} onClick={() => move(1)}>↓</button>
+                          <button type="button" className="btn dark" aria-label="Remove image"
+                            onClick={() => setImages(productForm.images.filter((_, x) => x !== i))}>✕</button>
+                        </div>
+                      );
+                    })}
+                    <button type="button" className="btn dark" style={{ alignSelf: 'flex-start' }}
+                      onClick={() => setProductForm({
+                        ...productForm, images: [...(productForm.images || []), ''],
+                      })}>
+                      + Add image
+                    </button>
+                  </div>
                 </details>
                 <p style={{ display: 'flex', gap: 10, marginTop: 20, flexWrap: 'wrap' }}>
                   <button className="btn">Save Product</button>
@@ -414,7 +455,7 @@ export default function Admin() {
                               <div className="prod-name">{p.name}</div>
                               <div className="prod-meta">
                                 <span>{categoryLabel(p)} · Stock <b>{p.stockMl}ml</b>
-                                  {p.stockMl < 50 ? <> <IconAlert size={13} /></> : ''} · 5ml {taka(p.sizes.find((s) => s.ml === 5)?.price)}</span>
+                                  {p.stockMl < 50 ? <> <IconAlert size={13} /></> : ''} · {(p.sizes.find((s) => s.ml === 5) || p.sizes[0])?.ml}ml {taka((p.sizes.find((s) => s.ml === 5) || p.sizes[0])?.price)}</span>
                                 {stateBadge(p.active !== false, p.stockMl)}
                               </div>
                             </div>
@@ -509,7 +550,9 @@ export default function Admin() {
           )}
 
           {tab === 'profit' && profitForm && (() => {
-            const live = data.products.filter((p) => p.active !== false);
+            // Atomizer is an empty bottle, not a perfume decant — no base
+            // perfume cost, so it stays out of profit counting entirely.
+            const live = data.products.filter((p) => p.active !== false && !p.categories?.includes('Atomizer'));
             const setEmpty = (ml, v) => { setProfitDirty(true); setProfitForm({ ...profitForm, emptyBottle: { ...profitForm.emptyBottle, [ml]: v } }); };
             const setProd = (slug, patch) => {
               setProfitDirty(true);

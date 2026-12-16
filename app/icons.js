@@ -77,6 +77,13 @@ export const IconVenus = ({ size = 22 }) => (
 export const IconDiamond = ({ size = 22 }) => (
   <svg {...base(size)}><path d="M7 3.5h10L21 9l-9 11.5L3 9l4-5.5Z" /><path d="M3 9h18M12 20.5 8.5 9l2-5.5M12 20.5 15.5 9l-2-5.5" /></svg>
 );
+export const IconAtomizer = ({ size = 22 }) => (
+  <svg {...base(size)}>
+    <rect x="9.5" y="11" width="6" height="10" rx="1.6" />
+    <path d="M11.5 11V8.2h2V11M11.5 8.2H8.6V5.4h4.9v2.8" />
+    <path d="M4.2 4.6h.1M5.6 7h.1M4.2 9.4h.1" />
+  </svg>
+);
 // WhatsApp glyph (filled, brand shape) — white on the green float button.
 export const IconWhatsApp = ({ size = 27 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"

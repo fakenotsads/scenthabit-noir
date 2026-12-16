@@ -3,7 +3,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ProductCard, ShopError, SkeletonGrid, useShop } from '../components';
 
-const CATS = ['All', 'Best Sellers', 'New Arrivals', 'For Men', 'For Women', 'Unisex'];
+const CATS = ['All', 'Best Sellers', 'New Arrivals', 'For Men', 'For Women', 'Unisex', 'Atomizer'];
 
 function ShopInner() {
   const params = useSearchParams();
@@ -44,7 +44,7 @@ function ShopInner() {
   return (
     <div className="wrap section">
       <h2>Shop</h2>
-      <p className="sub">All {products.length} original perfume decants — 3/5/10/15/30ml.</p>
+      <p className="sub">All {products.length} products — original perfume decants 3/5/10/15/30ml, plus atomizer bottles.</p>
       <ShopError error={error} onRetry={retry} />
       <div className="filters">
         <input placeholder="Search perfume or brand…" value={q} onChange={(e) => { setQ(e.target.value); setShown(24); }} />
@@ -64,7 +64,7 @@ function ShopInner() {
         ))}
       </div>
       {!data && !error && <SkeletonGrid count={12} />}
-      {data && list.length === 0 && <p>No perfumes match your search.</p>}
+      {data && list.length === 0 && <p>No products match your search.</p>}
       <div className="grid">
         {list.slice(0, shown).map((p) => <ProductCard key={p.id} product={p} />)}
       </div>
