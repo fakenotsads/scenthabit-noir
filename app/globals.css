@@ -749,3 +749,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #ffffff;outline-offset
   .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;overflow:visible;padding-bottom:0}
   .tabs .chip{flex:none;min-width:0;min-height:48px;padding:8px 2px;font-size:10px;letter-spacing:0;line-height:1.25;text-align:center;justify-content:center;white-space:normal;overflow-wrap:break-word}
 }
+
+/* Brand tagline: SMELL BETTER. LIVE BETTER. */
+.hero-tagline{font-family:var(--font-display),sans-serif;font-size:clamp(14px,2.6vw,19px);font-weight:600;letter-spacing:.34em;color:#7ee2a8;margin-top:16px;text-transform:uppercase}
+.footer-tagline{font-family:var(--font-display),sans-serif;font-size:12px;font-weight:600;letter-spacing:.3em;color:#7ee2a8;margin:6px 0 8px;text-transform:uppercase}

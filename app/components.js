@@ -146,6 +146,7 @@ export function Footer() {
           <div className="footer-grid">
             <div>
               <div className="logo" style={{ fontSize: 20 }}>SCENT<span>HABIT</span></div>
+              <div className="footer-tagline">SMELL BETTER. LIVE BETTER.</div>
               <p>Original perfume decants in Bangladesh — 3/5/10/15/30ml, hand-poured from the original bottle, sealed atomizer.</p>
             </div>
             <div>
