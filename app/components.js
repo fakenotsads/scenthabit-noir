@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState, useCallback } from 'rea
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Image from 'next/image';
+import { IconUser, IconCart, IconHome, IconBag, IconPackage, IconWhatsApp, IconCheck, IconStar } from './icons';
 
 export const taka = (n) => '৳' + Number(n || 0).toLocaleString('en-IN');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -86,10 +87,10 @@ export function Header() {
             <Link href="/track">Track Order</Link>
           </nav>
           <Link href={user ? '/profile' : '/login'} className="icon-btn" aria-label={user ? 'My profile' : 'Login'}>
-            <span className="emoji-icon" aria-hidden="true">👤</span><span className="icon-label">{user ? (user.username || 'Profile') : 'Login'}</span>
+            <IconUser /><span className="icon-label">{user ? (user.username || 'Profile') : 'Login'}</span>
           </Link>
           <Link href="/cart" className="icon-btn" aria-label={`Cart${count ? `, ${count} items` : ''}`}>
-            <span className="emoji-icon" aria-hidden="true">🛒</span><span className="icon-label">Cart</span>{count > 0 && <span className="badge">{count}</span>}
+            <IconCart /><span className="icon-label">Cart</span>{count > 0 && <span className="badge">{count}</span>}
           </Link>
         </div>
       </header>
@@ -138,13 +139,13 @@ export function Footer() {
           </div>
         </div>
       </footer>
-      <a className="wa-float" href="https://wa.me/8801610844204" target="_blank" rel="noreferrer" aria-label="WhatsApp order">✆</a>
+      <a className="wa-float" href="https://wa.me/8801610844204" target="_blank" rel="noreferrer" aria-label="WhatsApp order"><IconWhatsApp /></a>
       <nav className="bottom-nav">
-        <Link href="/" className={navCls('/')}><span className="emoji-icon" aria-hidden="true">🏠</span>Home</Link>
-        <Link href="/shop" className={navCls('/shop')}><span className="emoji-icon" aria-hidden="true">🛍️</span>Shop</Link>
-        <Link href="/cart" className={navCls('/cart')} aria-label={`Cart${count ? `, ${count} items` : ''}`}><span className="emoji-icon" aria-hidden="true">🛒</span>Cart{count > 0 && <span className="badge">{count}</span>}</Link>
-        <Link href="/track" className={navCls('/track')}><span className="emoji-icon" aria-hidden="true">📦</span>Track</Link>
-        <Link href="/profile" className={navCls('/profile')}><span className="emoji-icon" aria-hidden="true">👤</span>Profile</Link>
+        <Link href="/" className={navCls('/')}><IconHome />Home</Link>
+        <Link href="/shop" className={navCls('/shop')}><IconBag />Shop</Link>
+        <Link href="/cart" className={navCls('/cart')} aria-label={`Cart${count ? `, ${count} items` : ''}`}><IconCart size={22} />Cart{count > 0 && <span className="badge">{count}</span>}</Link>
+        <Link href="/track" className={navCls('/track')}><IconPackage />Track</Link>
+        <Link href="/profile" className={navCls('/profile')}><IconUser size={22} />Profile</Link>
       </nav>
     </>
   );
@@ -177,7 +178,7 @@ export function ProductCard({ product }) {
         </div>
         <div className="price">{taka(size.price)} <small>/ {size.ml}ml decant</small></div>
         <button className="btn" disabled={soldOut} onClick={() => { add(product, size); setAdded(true); setTimeout(() => setAdded(false), 1400); }}>
-          {soldOut ? 'Sold Out' : added ? 'Added ✓' : 'Add to Cart'}
+          {soldOut ? 'Sold Out' : added ? <>Added <IconCheck size={14} /></> : 'Add to Cart'}
         </button>
       </div>
     </div>
@@ -187,9 +188,9 @@ export function ProductCard({ product }) {
 export function Stars({ value = 0, size = 15 }) {
   const full = Math.round(value);
   return (
-    <span className="stars" style={{ fontSize: size }} aria-label={`${value} out of 5 stars`}>
+    <span className="stars" aria-label={`${value} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <span key={i} className={i <= full ? 'star on' : 'star'}>★</span>
+        <span key={i} className={i <= full ? 'star on' : 'star'}><IconStar size={size} filled={i <= full} /></span>
       ))}
     </span>
   );

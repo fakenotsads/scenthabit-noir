@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { api, ProductCard, taka, useCart, useShop, Stars } from '../../components';
+import { IconCart, IconShield, IconPackage, IconCash, IconCheck, IconArrowLeft } from '../../icons';
 
 export default function ProductClient({ slug }) {
   const { data, error } = useShop();
@@ -46,7 +47,7 @@ export default function ProductClient({ slug }) {
   const waText = encodeURIComponent(`Assalamu alaikum, I want to order ${shown.name} ${size.ml}ml (${taka(size.price)})`);
   return (
     <div className="wrap section fade-in">
-      <p className="sub"><Link href="/shop">← Shop</Link> / {shown.brand}</p>
+      <p className="sub"><Link href="/shop"><IconArrowLeft size={13} /> Shop</Link> / {shown.brand}</p>
       <div className="product-layout">
         <div className="product-img">
           <Image src={shown.image} alt={shown.name} width={720} height={720} priority sizes="(max-width:760px) 100vw, 540px" />
@@ -81,14 +82,14 @@ export default function ProductClient({ slug }) {
             <a className="btn ghost" href={`https://wa.me/8801610844204?text=${waText}`} target="_blank" rel="noreferrer">Order on WhatsApp</a>
           </div>
           <div className="trust-row" style={{ marginTop: 22 }}>
-            <span>✓ 100% Original</span><span>✓ Sealed atomizer</span><span>✓ COD nationwide</span>
+            <span><IconShield /> 100% Original</span><span><IconPackage size={16} /> Sealed atomizer</span><span><IconCash /> COD nationwide</span>
           </div>
         </div>
       </div>
       <div className="sticky-atc">
         <span className="sticky-atc-price">{taka(size.price)} <small>/ {size.ml}ml</small></span>
         <button className="btn" disabled={soldOut} onClick={() => { add(shown, size); router.push('/cart'); }}>
-          {soldOut ? 'Sold Out' : '🛒 Add to Cart'}
+          {soldOut ? 'Sold Out' : <><IconCart size={17} /> Add to Cart</>}
         </button>
       </div>
       <section className="section">
@@ -105,7 +106,7 @@ export default function ProductClient({ slug }) {
             </div>
             <p style={{ margin: '10px 0', lineHeight: 1.6 }}>{r.text}</p>
             <p style={{ color: 'var(--muted)', fontSize: 13 }}>
-              {r.name}{r.username ? ` (@${r.username})` : ''} · <span className="verified-badge">✓ Verified buyer</span>
+              {r.name}{r.username ? ` (@${r.username})` : ''} · <span className="verified-badge"><IconCheck size={12} /> Verified buyer</span>
             </p>
           </div>
         ))}

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, taka, useCart } from '../components';
+import { IconStar, IconCheck } from '../icons';
 
 export default function Profile() {
   const { user, setUser } = useCart();
@@ -121,7 +122,7 @@ export default function Profile() {
               <small className="order-label">Order number</small>
               <span className="order-code">{o.code}</span>
               <button type="button" className="btn dark copy-btn" onClick={() => copyCode(o.code)}>
-                {copied === o.code ? 'Copied ✓' : 'Copy'}
+                {copied === o.code ? <>Copied <IconCheck size={13} /></> : 'Copy'}
               </button>
               <br /><small style={{ color: 'var(--muted)' }}>{new Date(o.createdAt).toLocaleString()}</small>
             </span>
@@ -147,10 +148,10 @@ export default function Profile() {
                           aria-label={`${n} star${n > 1 ? 's' : ''}`}
                           onClick={() => setReviewForms((cur) => ({
                             ...cur, [key]: { ...f, rating: n, saved: false },
-                          }))}>★</button>
+                          }))}><IconStar size={26} filled={f.rating >= n} /></button>
                       ))}
                       <small style={{ color: 'var(--muted)' }}>
-                        {f.saved ? 'Your review ✓ (tap stars to edit)' : `Review ${i.name}`}
+                        {f.saved ? <>Your review <IconCheck size={13} /> (tap stars to edit)</> : `Review ${i.name}`}
                       </small>
                     </div>
                     <textarea rows={2} maxLength={500} placeholder="How was the perfume? Longevity, smell…"

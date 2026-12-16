@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, taka, useCart, useShop, cartWarnings } from '../components';
+import { IconAlert, IconCheck, IconArrowLeft } from '../icons';
 
 export default function Checkout() {
   const { items, subtotal, clear, user } = useCart();
@@ -35,14 +36,14 @@ export default function Checkout() {
   if (done) {
     return (
       <div className="wrap section form-box panel" style={{ textAlign: 'center' }}>
-        <h2>Order placed ✓</h2>
+        <h2>Order placed <IconCheck size={20} /></h2>
         <p className="sub" style={{ marginBottom: 4 }}>Your order number — save it to track your parcel:</p>
         <div className="order-code big">{done.code}</div>
         <p style={{ margin: '10px 0 16px' }}>
           <button type="button" className="btn dark" onClick={async () => {
             try { await navigator.clipboard.writeText(done.code); } catch { /* clipboard unavailable */ }
             setCopied(true); setTimeout(() => setCopied(false), 1600);
-          }}>{copied ? 'Copied ✓' : 'Copy order number'}</button>
+          }}>{copied ? <>Copied <IconCheck size={13} /></> : 'Copy order number'}</button>
         </p>
         <p className="sub">Total {taka(done.total)} — Cash on Delivery. We will confirm soon.<br />
           You can also see this order anytime in My Profile → My Orders.</p>
@@ -70,7 +71,7 @@ export default function Checkout() {
       <p className="sub">Cash on Delivery — pay when you receive your parcel.</p>
       {error && <div className="error">{error}</div>}
       {cartWarnings(items, data?.products).map((w, k) => (
-        <div className="error" key={k} role="alert">⚠ {w}</div>
+        <div className="error" key={k} role="alert"><IconAlert /> {w}</div>
       ))}
       <form className="panel" onSubmit={submit}>
         <label>Full name</label>
@@ -98,7 +99,7 @@ export default function Checkout() {
           {busy ? 'Placing order…' : 'Place Order — Cash on Delivery'}
         </button>
       </form>
-      <p style={{ marginTop: 12 }}><button className="btn dark" onClick={() => router.push('/cart')}>← Back to cart</button></p>
+      <p style={{ marginTop: 12 }}><button className="btn dark" onClick={() => router.push('/cart')}><IconArrowLeft size={13} /> Back to cart</button></p>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { taka, useCart, useShop, cartWarnings } from '../components';
+import { IconAlert } from '../icons';
 
 export default function Cart() {
   const { items, setQty, subtotal, user } = useCart();
@@ -16,7 +17,7 @@ export default function Cart() {
       ) : (
         <>
           {cartWarnings(items, data?.products).map((w, k) => (
-            <div className="error" key={k} role="alert">⚠ {w}</div>
+            <div className="error" key={k} role="alert"><IconAlert /> {w}</div>
           ))}
           <div className="panel">
             {items.map((i) => (

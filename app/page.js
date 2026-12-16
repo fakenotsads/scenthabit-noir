@@ -2,12 +2,13 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { ProductCard, ShopError, SkeletonGrid, useShop } from './components';
+import { IconMars, IconVenus, IconDiamond, IconStar, IconShield, IconCash, IconPackage, IconTruck, IconArrowRight } from './icons';
 
 const CATEGORIES = [
-  { label: 'For Him', cat: 'For Men', icon: '♂' },
-  { label: 'For Her', cat: 'For Women', icon: '♀' },
-  { label: 'Unisex', cat: 'Unisex', icon: '◆' },
-  { label: 'Best Sellers', cat: 'Best Sellers', icon: '★' },
+  { label: 'For Him', cat: 'For Men', Icon: IconMars },
+  { label: 'For Her', cat: 'For Women', Icon: IconVenus },
+  { label: 'Unisex', cat: 'Unisex', Icon: IconDiamond },
+  { label: 'Best Sellers', cat: 'Best Sellers', Icon: () => <IconStar size={22} filled /> },
 ];
 const BRANDS = ['Rasasi', 'Armaf', 'Khadlaj', 'Lattafa', 'French Avenue'];
 
@@ -47,10 +48,10 @@ export default function Home() {
       </section>
       <div className="trust-strip">
         <div className="wrap trust-in">
-          <span>✓ 100% Original Perfumes</span>
-          <span>✓ Cash on Delivery</span>
-          <span>✓ Sealed Atomizer</span>
-          <span>✓ Dhaka ৳70 · Outside ৳130</span>
+          <span><IconShield /> 100% Original Perfumes</span>
+          <span><IconCash /> Cash on Delivery</span>
+          <span><IconPackage size={16} /> Sealed Atomizer</span>
+          <span><IconTruck /> Dhaka ৳70 · Outside ৳130</span>
         </div>
       </div>
       <div className="wrap">
@@ -61,9 +62,9 @@ export default function Home() {
           <div className="cat-grid">
             {categories.map((c) => (
               <Link key={c.cat} href={`/shop?cat=${encodeURIComponent(c.cat)}`} className="cat-tile">
-                <i aria-hidden="true">{c.icon}</i>
+                <i aria-hidden="true"><c.Icon /></i>
                 <b>{c.label}</b>
-                <span>{data ? `${count(c.cat)} perfumes` : 'Perfume decants'} →</span>
+                <span>{data ? `${count(c.cat)} perfumes` : 'Perfume decants'} <IconArrowRight size={13} /></span>
               </Link>
             ))}
           </div>

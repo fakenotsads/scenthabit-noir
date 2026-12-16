@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, taka, useCart, Stars } from '../components';
 import { sizeProfit, PROFIT_SIZES } from '../../lib/profit';
+import { IconBell, IconChart, IconLock, IconAlert, IconRefresh, IconArrowLeft, IconExternal } from '../icons';
 
 const STATUSES = ['placed', 'confirmed', 'dispatched', 'delivered', 'cancelled'];
 
@@ -159,12 +160,12 @@ export default function Admin() {
         <h2>Admin Panel {data?.stats.newOrders > 0 && <span className="status placed">{data.stats.newOrders} new order{data.stats.newOrders > 1 ? 's' : ''}</span>}</h2>
         <span className="admin-refresh">
           {lastUpdated && <small>Updated {lastUpdated.toLocaleTimeString()} · auto-refresh on</small>}
-          <button type="button" className="btn dark" onClick={() => load()}>↻ Refresh</button>
+          <button type="button" className="btn dark" onClick={() => load()}><IconRefresh /> Refresh</button>
         </span>
       </div>
       {newOrderAlert.length > 0 && (
         <div className="new-order-alert" role="alert">
-          <span>🔔 New order{newOrderAlert.length > 1 ? 's' : ''}: <b>{newOrderAlert.join(', ')}</b></span>
+          <span className="inline-icon"><IconBell /> New order{newOrderAlert.length > 1 ? 's' : ''}: <b>{newOrderAlert.join(', ')}</b></span>
           <button type="button" className="btn" onClick={() => { setTab('orders'); setNewOrderAlert([]); }}>View Orders</button>
           <button type="button" className="btn dark" onClick={() => setNewOrderAlert([])}>Dismiss</button>
         </div>
@@ -183,7 +184,7 @@ export default function Admin() {
             <div className="stat"><b>{data.stats.products}</b><span>Products</span></div>
           </div>
           <div className="tabs">
-            {[['orders', `Orders${data.stats.newOrders ? ` (${data.stats.newOrders} new)` : ''}`], ['customers', `Customers (${(data.customers || []).length})`], ['products', 'Products'], ['reviews', `Reviews (${(data.reviews || []).length})`], ['carts', `Abandoned Carts (${data.abandonedCarts.length})`], ['coupons', 'Coupons'], ['profit', '💰 Profit'], ['settings', 'Settings']].map(([k, label]) => (
+            {[['orders', `Orders${data.stats.newOrders ? ` (${data.stats.newOrders} new)` : ''}`], ['customers', `Customers (${(data.customers || []).length})`], ['products', 'Products'], ['reviews', `Reviews (${(data.reviews || []).length})`], ['carts', `Abandoned Carts (${data.abandonedCarts.length})`], ['coupons', 'Coupons'], ['profit', <><IconChart /> Profit</>], ['settings', 'Settings']].map(([k, label]) => (
               <button key={k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{label}</button>
             ))}
           </div>
@@ -202,7 +203,7 @@ export default function Admin() {
                       <td data-label="Est. profit">{o.estProfit == null ? <small>—</small> : <b style={{ color: o.estProfit >= 0 ? '#6fce8b' : 'var(--red)' }}>{taka(Math.round(o.estProfit))}</b>}</td>
                       <td data-label="Status">
                         {o.status === 'cancelled' ? (
-                          <span className="status cancelled" title="Cancelled — status closed, can't be reverted">cancelled 🔒</span>
+                          <span className="status cancelled" title="Cancelled — status closed, can't be reverted">cancelled <IconLock /></span>
                         ) : (
                           <select value={o.status} style={{ width: 'auto' }}
                             onChange={(e) => setConfirm({ order: o, status: e.target.value })}>
@@ -413,7 +414,7 @@ export default function Admin() {
                               <div className="prod-name">{p.name}</div>
                               <div className="prod-meta">
                                 <span>{categoryLabel(p)} · Stock <b>{p.stockMl}ml</b>
-                                  {p.stockMl < 50 ? ' ⚠' : ''} · 5ml {taka(p.sizes.find((s) => s.ml === 5)?.price)}</span>
+                                  {p.stockMl < 50 ? <> <IconAlert size={13} /></> : ''} · 5ml {taka(p.sizes.find((s) => s.ml === 5)?.price)}</span>
                                 {stateBadge(p.active !== false, p.stockMl)}
                               </div>
                             </div>
@@ -561,8 +562,8 @@ export default function Admin() {
                       <h3>{p.name}</h3>
                       <p className="sub" style={{ marginBottom: 4 }}>
                         {cfg.basePrice > 0
-                          ? <>Base: {fmt(cfg.basePrice)} / {cfg.bottleMl || 100}ml{cfg.source && <> · <a href={cfg.source} target="_blank" rel="noreferrer" style={{ color: 'var(--gold2)' }}>ScentZone ↗</a></>}{cfg.signatureRange && <> · Signature range: {cfg.signatureRange} (per-size prices in the table)</>}{cfg.signatureSource && <> · <a href={cfg.signatureSource} target="_blank" rel="noreferrer" style={{ color: 'var(--gold2)' }}>SignatureFrag ↗</a></>}</>
-                          : <span style={{ color: '#f0b04a' }}>⚠ Base price not found — enter it below</span>}
+                          ? <>Base: {fmt(cfg.basePrice)} / {cfg.bottleMl || 100}ml{cfg.source && <> · <a href={cfg.source} target="_blank" rel="noreferrer" style={{ color: 'var(--gold2)' }}>ScentZone <IconExternal /></a></>}{cfg.signatureRange && <> · Signature range: {cfg.signatureRange} (per-size prices in the table)</>}{cfg.signatureSource && <> · <a href={cfg.signatureSource} target="_blank" rel="noreferrer" style={{ color: 'var(--gold2)' }}>SignatureFrag <IconExternal /></a></>}</>
+                          : <span style={{ color: '#f0b04a' }}><IconAlert size={14} /> Base price not found — enter it below</span>}
                       </p>
                       <div className="field-grid">
                         <span><label>Base bottle price ৳ (ScentZone)</label>
@@ -723,7 +724,7 @@ export default function Admin() {
           </div>
         </div>
       )}
-      <p style={{ marginTop: 20 }}><Link href="/" style={{ color: 'var(--muted)' }}>← Back to shop</Link></p>
+      <p style={{ marginTop: 20 }}><Link href="/" style={{ color: 'var(--muted)' }}><IconArrowLeft size={13} /> Back to shop</Link></p>
     </div>
   );
 }
