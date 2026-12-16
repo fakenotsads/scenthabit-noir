@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import Image from 'next/image';
 
 export const taka = (n) => '৳' + Number(n || 0).toLocaleString('en-IN');
@@ -84,8 +85,12 @@ export function Header() {
             <Link href="/shop?cat=Unisex">Unisex</Link>
             <Link href="/track">Track Order</Link>
           </nav>
-          <Link href={user ? '/profile' : '/login'} className="icon-btn">{user ? (user.username || 'Profile') : 'Login'}</Link>
-          <Link href="/cart" className="icon-btn">Cart{count > 0 && <span className="badge">{count}</span>}</Link>
+          <Link href={user ? '/profile' : '/login'} className="icon-btn" aria-label={user ? 'My profile' : 'Login'}>
+            <span className="emoji-icon" aria-hidden="true">👤</span><span className="icon-label">{user ? (user.username || 'Profile') : 'Login'}</span>
+          </Link>
+          <Link href="/cart" className="icon-btn" aria-label={`Cart${count ? `, ${count} items` : ''}`}>
+            <span className="emoji-icon" aria-hidden="true">🛒</span><span className="icon-label">Cart</span>{count > 0 && <span className="badge">{count}</span>}
+          </Link>
         </div>
       </header>
     </>
@@ -94,6 +99,8 @@ export function Header() {
 
 export function Footer() {
   const { count } = useCart();
+  const pathname = usePathname();
+  const navCls = (href) => (pathname === href ? 'active' : undefined);
   return (
     <>
       <footer className="site">
@@ -115,6 +122,7 @@ export function Footer() {
               <p><Link href="/shop?brand=Armaf">Armaf</Link></p>
               <p><Link href="/shop?brand=Khadlaj">Khadlaj</Link></p>
               <p><Link href="/shop?brand=Rasasi">Rasasi</Link></p>
+            <p><Link href="/shop?brand=French%20Avenue">French Avenue</Link></p>
             </div>
             <div>
               <h4>Help</h4>
@@ -132,11 +140,11 @@ export function Footer() {
       </footer>
       <a className="wa-float" href="https://wa.me/8801610844204" target="_blank" rel="noreferrer" aria-label="WhatsApp order">✆</a>
       <nav className="bottom-nav">
-        <Link href="/">Home</Link>
-        <Link href="/shop">Shop</Link>
-        <Link href="/cart">Cart{count > 0 && <span className="badge">{count}</span>}</Link>
-        <Link href="/track">Track</Link>
-        <Link href="/profile">Profile</Link>
+        <Link href="/" className={navCls('/')}><span className="emoji-icon" aria-hidden="true">🏠</span>Home</Link>
+        <Link href="/shop" className={navCls('/shop')}><span className="emoji-icon" aria-hidden="true">🛍️</span>Shop</Link>
+        <Link href="/cart" className={navCls('/cart')} aria-label={`Cart${count ? `, ${count} items` : ''}`}><span className="emoji-icon" aria-hidden="true">🛒</span>Cart{count > 0 && <span className="badge">{count}</span>}</Link>
+        <Link href="/track" className={navCls('/track')}><span className="emoji-icon" aria-hidden="true">📦</span>Track</Link>
+        <Link href="/profile" className={navCls('/profile')}><span className="emoji-icon" aria-hidden="true">👤</span>Profile</Link>
       </nav>
     </>
   );

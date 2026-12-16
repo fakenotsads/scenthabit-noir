@@ -32,7 +32,7 @@ export default function Home() {
           <div className="hero-text fade-in">
             <div className="hero-eyebrow">SCENTHABIT · BANGLADESH</div>
             <h1>Original Perfumes,<br /><span>Decants from ৳{cheapest}</span></h1>
-            <p>Rasasi, Armaf, Khadlaj &amp; Lattafa — hand-poured decants in 3/5/10/15/30ml. Cash on Delivery anywhere in Bangladesh.</p>
+            <p>{brands.join(', ')} — hand-poured decants in 3/5/10/15/30ml. Cash on Delivery anywhere in Bangladesh.</p>
             <div className="hero-cta">
               <Link href="/shop" className="btn">Shop All Perfumes</Link>
               <a className="btn ghost" href="https://wa.me/8801610844204" target="_blank" rel="noreferrer">Order on WhatsApp</a>

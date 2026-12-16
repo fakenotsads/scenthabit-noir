@@ -94,7 +94,7 @@ export default function Checkout() {
           <div className="row"><span>Delivery</span><span>{delivery === 0 ? 'FREE' : taka(delivery)}</span></div>
           <div className="row total"><span>Total (COD)</span><span>{taka(subtotal + delivery)}{form.coupon ? ' − coupon' : ''}</span></div>
         </div>
-        <button className="btn" style={{ width: '100%', marginTop: 16 }} disabled={busy}>
+        <button className="btn sticky-cta" style={{ width: '100%', marginTop: 16 }} disabled={busy}>
           {busy ? 'Placing order…' : 'Place Order — Cash on Delivery'}
         </button>
       </form>

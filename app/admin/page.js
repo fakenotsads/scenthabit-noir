@@ -2,6 +2,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, taka, useCart, Stars } from '../components';
+import { sizeProfit, PROFIT_SIZES } from '../../lib/profit';
 
 const STATUSES = ['placed', 'confirmed', 'dispatched', 'delivered', 'cancelled'];
 
@@ -24,12 +25,15 @@ export default function Admin() {
   const [lastUpdated, setLastUpdated] = useState(null);
   const [newOrderAlert, setNewOrderAlert] = useState([]);
   const [settingsDirty, setSettingsDirty] = useState(false);
+  const [profitForm, setProfitForm] = useState(null);
+  const [profitDirty, setProfitDirty] = useState(false);
   // Refs so background polling never clobbers typing or open dialogs.
   const editRef = useRef({});
   editRef.current = {
     product: !!productForm,
     coupon: !!couponForm.code,
     settings: settingsDirty,
+    profit: profitDirty,
     modal: !!(confirm || deleteConfirm || reviewConfirm || invoice),
   };
   const dataRef = useRef(null);
@@ -50,8 +54,10 @@ export default function Admin() {
         products: keep.product ? prev.products : d.products,
         coupons: keep.coupon ? prev.coupons : d.coupons,
         settings: keep.settings ? prev.settings : d.settings,
+        profit: keep.profit ? prev.profit : d.profit,
       } : d);
       if (force || !editRef.current.settings) setSettingsForm(d.settings);
+      if (force || !editRef.current.profit) { setProfitForm(d.profit); if (force) setProfitDirty(false); }
       setLastUpdated(new Date());
     } catch (e) {
       if (!dataRef.current) setError(e.message);
@@ -148,7 +154,7 @@ export default function Admin() {
   });
 
   return (
-    <div className="wrap section">
+    <div className="wrap section admin-wrap">
       <div className="admin-head">
         <h2>Admin Panel {data?.stats.newOrders > 0 && <span className="status placed">{data.stats.newOrders} new order{data.stats.newOrders > 1 ? 's' : ''}</span>}</h2>
         <span className="admin-refresh">
@@ -170,13 +176,14 @@ export default function Admin() {
         <>
           <div className="stat-grid">
             <div className="stat"><b>{taka(data.stats.revenue)}</b><span>Revenue (excl. cancelled)</span></div>
+            <div className="stat"><b>{taka(data.stats.estProfit || 0)}</b><span>Est. profit (excl. cancelled)</span></div>
             <div className="stat"><b>{data.stats.orders}</b><span>Orders</span></div>
             <div className="stat"><b>{data.stats.newOrders}</b><span>New / pending</span></div>
             <div className="stat"><b>{data.stats.customers}</b><span>Customers</span></div>
             <div className="stat"><b>{data.stats.products}</b><span>Products</span></div>
           </div>
           <div className="tabs">
-            {[['orders', `Orders${data.stats.newOrders ? ` (${data.stats.newOrders} new)` : ''}`], ['customers', `Customers (${(data.customers || []).length})`], ['products', 'Products'], ['reviews', `Reviews (${(data.reviews || []).length})`], ['carts', `Abandoned Carts (${data.abandonedCarts.length})`], ['coupons', 'Coupons'], ['settings', 'Settings']].map(([k, label]) => (
+            {[['orders', `Orders${data.stats.newOrders ? ` (${data.stats.newOrders} new)` : ''}`], ['customers', `Customers (${(data.customers || []).length})`], ['products', 'Products'], ['reviews', `Reviews (${(data.reviews || []).length})`], ['carts', `Abandoned Carts (${data.abandonedCarts.length})`], ['coupons', 'Coupons'], ['profit', '💰 Profit'], ['settings', 'Settings']].map(([k, label]) => (
               <button key={k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{label}</button>
             ))}
           </div>
@@ -184,7 +191,7 @@ export default function Admin() {
           {tab === 'orders' && (
             <div className="table-scroll panel">
               <table className="resp-table">
-                <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Invoice</th></tr></thead>
+                <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Est. profit</th><th>Status</th><th>Invoice</th></tr></thead>
                 <tbody>
                   {data.orders.map((o) => (
                     <tr key={o.id}>
@@ -192,6 +199,7 @@ export default function Admin() {
                       <td data-label="Customer">{o.customer.name}<br />{o.customer.phone}<br /><small>{o.customer.address} ({o.customer.zone})</small></td>
                       <td data-label="Items">{o.items.map((i, k) => <div key={k}>{i.name} {i.ml}ml × {i.qty}</div>)}</td>
                       <td data-label="Total">{taka(o.total)}<br /><small>COD</small></td>
+                      <td data-label="Est. profit">{o.estProfit == null ? <small>—</small> : <b style={{ color: o.estProfit >= 0 ? '#6fce8b' : 'var(--red)' }}>{taka(Math.round(o.estProfit))}</b>}</td>
                       <td data-label="Status">
                         {o.status === 'cancelled' ? (
                           <span className="status cancelled" title="Cancelled — status closed, can't be reverted">cancelled 🔒</span>
@@ -205,7 +213,7 @@ export default function Admin() {
                       <td data-label="Invoice"><button className="btn dark" style={{ padding: '7px 12px' }} onClick={() => setInvoice(o)}>Print</button></td>
                     </tr>
                   ))}
-                  {data.orders.length === 0 && <tr><td colSpan={6}>No orders yet.</td></tr>}
+                  {data.orders.length === 0 && <tr><td colSpan={7}>No orders yet.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -498,6 +506,113 @@ export default function Admin() {
               </table>
             </div>
           )}
+
+          {tab === 'profit' && profitForm && (() => {
+            const live = data.products.filter((p) => p.active !== false);
+            const setEmpty = (ml, v) => { setProfitDirty(true); setProfitForm({ ...profitForm, emptyBottle: { ...profitForm.emptyBottle, [ml]: v } }); };
+            const setProd = (slug, patch) => {
+              setProfitDirty(true);
+              setProfitForm({ ...profitForm, products: { ...profitForm.products, [slug]: { ...(profitForm.products[slug] || {}), ...patch } } });
+            };
+            const setSig = (slug, ml, v) => {
+              const cur = profitForm.products[slug] || {};
+              setProd(slug, { signature: { ...(cur.signature || {}), [ml]: v } });
+            };
+            const rows = [];
+            for (const p of live) {
+              for (const s of p.sizes) {
+                const r = sizeProfit(profitForm, p.slug, s.ml, s.price);
+                if (r) rows.push({ p, ml: s.ml, ...r });
+              }
+            }
+            const avgMargin = rows.length ? rows.reduce((a, r) => a + r.margin, 0) / rows.length : 0;
+            const best = rows.slice().sort((a, b) => b.profit - a.profit)[0];
+            const fmt = (n) => taka(Math.round(n));
+            return (
+              <>
+                <div className="stat-grid">
+                  <div className="stat"><b>{taka(data.stats.revenue)}</b><span>Total sales (excl. cancelled)</span></div>
+                  <div className="stat"><b>{taka(data.stats.estProfit || 0)}</b><span>Est. total profit (orders)</span></div>
+                  <div className="stat"><b>{avgMargin.toFixed(0)}%</b><span>Avg margin (live sizes)</span></div>
+                  <div className="stat"><b>{best ? `${fmt(best.profit)}` : '—'}</b><span>{best ? `Best: ${best.p.name} ${best.ml}ml` : 'Best profit size'}</span></div>
+                </div>
+                <p className="sub" style={{ lineHeight: 1.7 }}>
+                  Profit = our price − (base bottle price ÷ bottle ml × decant ml) − empty bottle cost.
+                  Base price from ScentZone, decant reference from SignatureFrag (checked 2026-12-16).
+                  Empty bottle: 3ml ৳35 · 5ml ৳40 · 10ml ৳50 (yours); 15ml/30ml are estimates — edit below.
+                  Order profit is estimated with current costs, delivery excluded, coupon deducted.
+                </p>
+                <div className="panel" style={{ marginBottom: 16 }}>
+                  <h3 style={{ marginBottom: 4 }}>Empty decant bottle cost (৳)</h3>
+                  <div className="price-grid">
+                    {PROFIT_SIZES.map((ml) => (
+                      <span key={ml}>
+                        <label>{ml}ml{ml >= 15 ? ' (estimate)' : ''}</label>
+                        <input type="number" min="0" value={profitForm.emptyBottle?.[ml] ?? ''}
+                          onChange={(e) => setEmpty(ml, e.target.value)} />
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                {live.map((p) => {
+                  const cfg = profitForm.products[p.slug] || {};
+                  return (
+                    <div className="panel" key={p.id} style={{ marginBottom: 16 }}>
+                      <h3>{p.name}</h3>
+                      <p className="sub" style={{ marginBottom: 4 }}>
+                        {cfg.basePrice > 0
+                          ? <>Base: {fmt(cfg.basePrice)} / {cfg.bottleMl || 100}ml{cfg.source && <> · <a href={cfg.source} target="_blank" rel="noreferrer" style={{ color: 'var(--gold2)' }}>ScentZone ↗</a></>}{cfg.signatureRange && <> · Signature range: {cfg.signatureRange} (per-size not shown on their site — type below)</>}{cfg.signatureSource && <> · <a href={cfg.signatureSource} target="_blank" rel="noreferrer" style={{ color: 'var(--gold2)' }}>SignatureFrag ↗</a></>}</>
+                          : <span style={{ color: '#f0b04a' }}>⚠ Base price not found — enter it below</span>}
+                      </p>
+                      <div className="field-grid">
+                        <span><label>Base bottle price ৳ (ScentZone)</label>
+                          <input type="number" min="0" value={cfg.basePrice ?? ''} placeholder="Not found — type price"
+                            onChange={(e) => setProd(p.slug, { basePrice: e.target.value })} /></span>
+                        <span><label>Bottle size (ml)</label>
+                          <input type="number" min="1" value={cfg.bottleMl ?? 100}
+                            onChange={(e) => setProd(p.slug, { bottleMl: e.target.value })} /></span>
+                      </div>
+                      <div className="table-scroll" style={{ marginTop: 14 }}>
+                        <table className="resp-table">
+                          <thead><tr><th>Size</th><th>Our price</th><th>Signature price</th><th>Perfume cost</th><th>Bottle</th><th>Total cost</th><th>Profit</th><th>Margin</th><th>Profit @ Signature</th></tr></thead>
+                          <tbody>
+                            {p.sizes.map((s) => {
+                              const r = sizeProfit(profitForm, p.slug, s.ml, s.price);
+                              const sig = Number(cfg.signature?.[s.ml]) || 0;
+                              const sigProfit = sig && r ? sig - r.totalCost : null;
+                              return (
+                                <tr key={s.ml}>
+                                  <td data-label="Size"><b>{s.ml}ml</b></td>
+                                  <td data-label="Our price">{taka(s.price)}</td>
+                                  <td data-label="Signature price">
+                                    <input type="number" min="0" style={{ maxWidth: 110 }} value={cfg.signature?.[s.ml] ?? ''}
+                                      placeholder="not found" onChange={(e) => setSig(p.slug, s.ml, e.target.value)} />
+                                  </td>
+                                  <td data-label="Perfume cost">{r ? fmt(r.perfumeCost) : '—'}</td>
+                                  <td data-label="Bottle">{taka(Number(profitForm.emptyBottle?.[s.ml]) || 0)}</td>
+                                  <td data-label="Total cost">{r ? fmt(r.totalCost) : '—'}</td>
+                                  <td data-label="Profit">{r
+                                    ? <b style={{ color: r.profit >= 0 ? '#6fce8b' : 'var(--red)' }}>{fmt(r.profit)}</b> : '—'}</td>
+                                  <td data-label="Margin">{r ? `${r.margin.toFixed(0)}%` : '—'}</td>
+                                  <td data-label="Profit @ Signature">{sigProfit == null ? '—' : fmt(sigProfit)}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })}
+                <p style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <button className="btn" onClick={async () => {
+                    if (await act({ action: 'saveProfit', emptyBottle: profitForm.emptyBottle, products: profitForm.products }, 'Profit costs saved ✓')) setProfitDirty(false);
+                  }}>Save Profit Costs</button>
+                  {profitDirty && <span style={{ color: '#f0b04a' }}>Unsaved changes — table already recalculated</span>}
+                </p>
+              </>
+            );
+          })()}
 
           {tab === 'settings' && settingsForm && (
             <form className="panel" style={{ maxWidth: 480 }} onSubmit={async (e) => { e.preventDefault(); if (await act({ action: 'saveSettings', ...settingsForm }, 'Settings saved ✓')) setSettingsDirty(false); }}>

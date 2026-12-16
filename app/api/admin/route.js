@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { all, findOne, insert, update, remove, ensureSeed, getSettings } from '../../../lib/db';
+import { all, findOne, insert, update, remove, ensureSeed, getSettings, getProfitConfig } from '../../../lib/db';
+import { orderProfit, PROFIT_SIZES } from '../../../lib/profit';
 import { getSession } from '../../../lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -15,9 +16,10 @@ async function requireAdmin() {
 export async function GET() {
   await ensureSeed();
   if (!(await requireAdmin())) return err('Admin login required', 401);
-  const [orders, products, coupons, carts, users, settings, reviews] = await Promise.all([
-    all('orders'), all('products'), all('coupons'), all('carts'), all('users'), getSettings(), all('reviews'),
+  const [orders, products, coupons, carts, users, settings, reviews, profit] = await Promise.all([
+    all('orders'), all('products'), all('coupons'), all('carts'), all('users'), getSettings(), all('reviews'), getProfitConfig(),
   ]);
+  for (const o of orders) o.estProfit = orderProfit(profit, o);
   const sorted = orders.sort((a, b) => b.createdAt - a.createdAt);
   // Customer list for the admin CUSTOMERS tab. Only safe fields are exposed —
   // never passwordHash or any other secret/internal field.
@@ -65,8 +67,10 @@ export async function GET() {
       .sort((a, b) => b.createdAt - a.createdAt),
     abandonedCarts: carts.filter((c) => c.items?.length).sort((a, b) => b.updatedAt - a.updatedAt),
     settings,
+    profit,
     stats: {
       revenue: sorted.filter((o) => o.status !== 'cancelled').reduce((s, o) => s + o.total, 0),
+      estProfit: Math.round(sorted.reduce((s, o) => s + (o.estProfit || 0), 0)),
       orders: sorted.length,
       newOrders: sorted.filter((o) => o.status === 'placed').length,
       customers: users.filter((u) => u.role !== 'admin').length,
@@ -172,6 +176,32 @@ export async function POST(req) {
     };
     const settings = current.id ? await update('settings', current.id, data) : await insert('settings', data);
     return NextResponse.json({ settings });
+  }
+
+  if (action === 'saveProfit') {
+    const num = (v) => Math.max(0, Number(v) || 0);
+    const emptyBottle = {};
+    for (const ml of PROFIT_SIZES) emptyBottle[ml] = num(body.emptyBottle?.[ml]);
+    const products = {};
+    for (const [slug, p] of Object.entries(body.products || {})) {
+      if (!/^[a-z0-9-]+$/.test(slug)) continue;
+      const signature = {};
+      for (const ml of PROFIT_SIZES) {
+        const v = num(p?.signature?.[ml]);
+        if (v > 0) signature[ml] = v;
+      }
+      products[slug] = {
+        basePrice: num(p?.basePrice), bottleMl: num(p?.bottleMl) || 100, signature,
+        source: String(p?.source || '').slice(0, 300),
+        signatureSource: String(p?.signatureSource || '').slice(0, 300),
+        checkedAt: String(p?.checkedAt || '').slice(0, 20),
+        signatureRange: String(p?.signatureRange || '').slice(0, 60),
+      };
+    }
+    const current = await findOne('settings', (s) => s.key === 'profit');
+    const data = { key: 'profit', emptyBottle, products };
+    const saved = current ? await update('settings', current.id, data) : await insert('settings', data);
+    return NextResponse.json({ profit: { emptyBottle: saved.emptyBottle, products: saved.products } });
   }
 
   return err('Unknown action');

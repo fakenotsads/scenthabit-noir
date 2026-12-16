@@ -47,13 +47,13 @@ export default function ProductClient({ slug }) {
   return (
     <div className="wrap section fade-in">
       <p className="sub"><Link href="/shop">← Shop</Link> / {shown.brand}</p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 28 }}>
+      <div className="product-layout">
         <div className="product-img">
           <Image src={shown.image} alt={shown.name} width={720} height={720} priority sizes="(max-width:760px) 100vw, 540px" />
         </div>
         <div>
           <div className="brand">{shown.brand}</div>
-          <h2 style={{ fontSize: 32, margin: '8px 0' }}>{shown.name}</h2>
+          <h2 className="product-title">{shown.name}</h2>
           {reviews?.summary.count > 0 && (
             <p className="card-rating" style={{ fontSize: 15 }}>
               <Stars value={reviews.summary.avg} size={17} /> {reviews.summary.avg} · {reviews.summary.count} review{reviews.summary.count > 1 ? 's' : ''}
@@ -84,6 +84,12 @@ export default function ProductClient({ slug }) {
             <span>✓ 100% Original</span><span>✓ Sealed atomizer</span><span>✓ COD nationwide</span>
           </div>
         </div>
+      </div>
+      <div className="sticky-atc">
+        <span className="sticky-atc-price">{taka(size.price)} <small>/ {size.ml}ml</small></span>
+        <button className="btn" disabled={soldOut} onClick={() => { add(shown, size); router.push('/cart'); }}>
+          {soldOut ? 'Sold Out' : '🛒 Add to Cart'}
+        </button>
       </div>
       <section className="section">
         <h2>Customer Reviews</h2>

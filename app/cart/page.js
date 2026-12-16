@@ -37,7 +37,7 @@ export default function Cart() {
             <p style={{ color: 'var(--muted)', fontSize: 13 }}>Delivery: Dhaka ৳70 / Outside ৳130 · Free over ৳3,000 · Cash on Delivery</p>
           </div>
           <p style={{ marginTop: 18, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <Link href={user ? '/checkout' : '/login?next=/checkout'} className="btn">
+            <Link href={user ? '/checkout' : '/login?next=/checkout'} className="btn sticky-cta">
               {user ? 'Checkout' : 'Login to Checkout'}
             </Link>
             <Link href="/shop" className="btn ghost">Continue Shopping</Link>
