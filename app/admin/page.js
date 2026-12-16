@@ -554,7 +554,7 @@ export default function Admin() {
                       <td>{taka(c.total)}</td>
                       <td>{new Date(c.updatedAt).toLocaleString()}</td>
                       <td><a className="btn dark" style={{ padding: '6px 11px' }} target="_blank" rel="noreferrer"
-                        href={`https://wa.me/88${c.phone}?text=${encodeURIComponent('Assalamu alaikum, apnar cart-e perfume rakha ache — order korte chaile janaben.')}`}>WhatsApp</a></td>
+                        href={`https://wa.me/88${c.phone}?text=${encodeURIComponent('Assalamu alaikum, you left a perfume in your cart — please let us know if you would like to order.')}`}>WhatsApp</a></td>
                     </tr>
                   ))}
                   {data.abandonedCarts.length === 0 && <tr><td colSpan={5}>No abandoned carts.</td></tr>}

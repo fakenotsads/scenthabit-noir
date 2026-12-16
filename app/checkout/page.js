@@ -81,7 +81,7 @@ export default function Checkout() {
   const submit = async (e) => {
     e.preventDefault();
     if (noColour.length > 0) {
-      setError('Age colour choose koro / Please choose a colour — colour is mandatory.');
+      setError('Please choose a colour — colour is mandatory.');
       return;
     }
     setBusy(true); setError('');
@@ -103,7 +103,7 @@ export default function Checkout() {
       ))}
       {noColour.map((i) => (
         <div className="error" key={`nc-${i.key}`} role="alert">
-          <IconAlert /> {i.name} — age colour choose koro / please choose a colour (mandatory).{' '}
+          <IconAlert /> {i.name} — please choose a colour (mandatory).{' '}
           <Link href={`/product/${i.slug}`} style={{ textDecoration: 'underline', fontWeight: 700 }}>Choose colour</Link>
           {' '}or remove it from your <Link href="/cart" style={{ textDecoration: 'underline', fontWeight: 700 }}>cart</Link>.
         </div>
@@ -126,8 +126,8 @@ export default function Checkout() {
         {form.coupon.trim() && couponInfo?.percent && bundle.discount > 0 && (
           <p className="deal-hint">
             {bundleWins
-              ? `Bundle deal (${taka(bundle.discount)} off) coupon (${taka(couponDiscount)} off) theke boro — bundle deal-i apply hobe, coupon stack hobe na.`
-              : `Coupon ${couponInfo.code} (${taka(couponDiscount)} off) bundle deal (${taka(bundle.discount)} off) theke boro — coupon-i apply hobe.`}
+              ? `The bundle deal (${taka(bundle.discount)} off) is bigger than the coupon (${taka(couponDiscount)} off) — the bundle deal applies; the coupon cannot be combined.`
+              : `Coupon ${couponInfo.code} (${taka(couponDiscount)} off) is bigger than the bundle deal (${taka(bundle.discount)} off) — the coupon applies.`}
           </p>
         )}
         <div style={{ marginTop: 18 }}>

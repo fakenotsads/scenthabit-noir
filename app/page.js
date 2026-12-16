@@ -52,7 +52,7 @@ export default function Home() {
       </section>
       <Link href="/shop" className="deal-strip">
         <span className="wrap deal-in">
-          <b>Bundle Deal:</b> 2ta small decant (3/5ml) nile 5% OFF · <b>3ta nile 10% OFF</b> — cart-e auto apply
+          <b>Bundle Deal:</b> Buy 2 small decants (3/5ml) get 5% OFF · <b>Buy 3 or more get 10% OFF</b> — auto-applied in cart
         </span>
       </Link>
       <div className="trust-strip">

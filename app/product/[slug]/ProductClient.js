@@ -153,7 +153,7 @@ export default function ProductClient({ slug }) {
               </div>
               {colorError && (
                 <p className="colour-error" id="colour-error" role="alert">
-                  Age colour choose koro / Please choose a colour
+                  Please choose a colour
                 </p>
               )}
             </div>
@@ -169,7 +169,7 @@ export default function ProductClient({ slug }) {
           <div className="price" style={{ fontSize: 26, margin: '14px 0' }}>{taka(size.price)} <small>/ {size.ml}ml</small></div>
           {!isAtomizer && (
             <p className="deal-hint" style={{ margin: '0 0 14px' }}>
-              Bundle deal: 2ta small decant (3/5ml) nile 5% OFF, 3ta nile 10% OFF — cart-e auto apply hobe.
+              Bundle deal: Buy 2 small decants (3/5ml) get 5% OFF, buy 3 or more get 10% OFF — auto-applied in cart.
             </p>
           )}
           <p style={{ color: soldOut ? 'var(--red)' : '#6fce8b', fontSize: 14, marginBottom: 16 }}>

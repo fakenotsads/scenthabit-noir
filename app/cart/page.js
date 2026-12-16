@@ -24,7 +24,7 @@ export default function Cart() {
           ))}
           {noColour.map((i) => (
             <div className="error" key={`nc-${i.key}`} role="alert">
-              <IconAlert /> {i.name} — age colour choose koro / please choose a colour (mandatory).{' '}
+              <IconAlert /> {i.name} — please choose a colour (mandatory).{' '}
               <Link href={`/product/${i.slug}`} style={{ textDecoration: 'underline', fontWeight: 700 }}>Choose colour</Link>
               {' '}or{' '}
               <button type="button" onClick={() => setQty(i.key, 0)}
@@ -59,13 +59,13 @@ export default function Cart() {
               </>
             )}
             {bundle.count === 1 && (
-              <p className="deal-hint">Aro 1ta small decant (3/5ml) nile 5% OFF, 3ta nile 10% OFF — cart-e auto apply hobe.</p>
+              <p className="deal-hint">Add 1 more small decant (3/5ml) to get 5% OFF, or 3 in total for 10% OFF — auto-applied in cart.</p>
             )}
             {bundle.count === 2 && (
-              <p className="deal-hint">Bundle deal 5% OFF applied. Aro 1ta small decant nile 10% OFF hobe.</p>
+              <p className="deal-hint">Bundle deal 5% OFF applied. Add 1 more small decant to get 10% OFF.</p>
             )}
             {bundle.count >= 3 && (
-              <p className="deal-hint">Bundle deal 10% OFF applied. Coupon-er sathe stack hobe na — jeta discount boro, shetai apply hobe.</p>
+              <p className="deal-hint">Bundle deal 10% OFF applied. It cannot be combined with a coupon — the bigger discount applies.</p>
             )}
             <p style={{ color: 'var(--muted)', fontSize: 13 }}>Delivery: Dhaka ৳70 / Outside ৳130 · Free over ৳3,000 · Cash on Delivery</p>
           </div>
