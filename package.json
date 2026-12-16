@@ -1,2 +1,18 @@
-{"dependencies":{"@vercel/speed-insights":"^2.1.1","mongodb":"^6.12.0","next":"^15.1.0","react":"^19.0.0","react-dom":"^19.0.0"},"name":"scenthabit-noir","private":true,"scripts":{"build":"next build","dev":"next dev","start":"next start"},"version":"1.0.0"}
-{"dependencies":{"mongodb":"^6.12.0","next":"^15.1.0","react":"^19.0.0","react-dom":"^19.0.0"},"name":"scenthabit-noir","private":true,"scripts":{"build":"next build","dev":"next dev","start":"next start"},"version":"1.0.0"}
+
+{
+  "name": "scenthabit-noir",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@vercel/speed-insights": "^2.1.1",
+    "mongodb": "^6.12.0",
+    "next": "^15.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
