@@ -19,7 +19,7 @@ export default function Home() {
   const best = products.filter((p) => p.categories.includes('Best Sellers')).slice(0, 8);
   const fresh = products.filter((p) => p.categories.includes('New Arrivals')).slice(0, 8);
   const count = (cat) => products.filter((p) => p.categories.includes(cat)).length;
-  const cheapest = products.length ? Math.min(...products.flatMap((p) => p.sizes.map((s) => s.price))) : 180;
+  const cheapest = products.length ? Math.min(...products.flatMap((p) => p.sizes.map((s) => s.price))) : 179;
   const brands = data ? [...new Set(products.map((p) => p.brand))] : BRANDS;
   // Atomizer is a bottle, not a perfume: keep hero brand line + count honest.
   const perfumeBrands = brands.filter((b) => b !== 'ScentHabit');
@@ -50,6 +50,11 @@ export default function Home() {
           </div>
         </div>
       </section>
+      <Link href="/shop" className="deal-strip">
+        <span className="wrap deal-in">
+          <b>Bundle Deal:</b> 2ta small decant (3/5ml) nile 5% OFF · <b>3ta nile 10% OFF</b> — cart-e auto apply
+        </span>
+      </Link>
       <div className="trust-strip">
         <div className="wrap trust-in">
           <span><IconShield /> 100% Original Perfumes</span>

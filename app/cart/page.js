@@ -2,10 +2,12 @@
 import Link from 'next/link';
 import { taka, useCart, useShop, cartWarnings } from '../components';
 import { IconAlert } from '../icons';
+import { bundleFor } from '../../lib/bundle';
 
 export default function Cart() {
   const { items, setQty, subtotal, user } = useCart();
   const { data } = useShop();
+  const bundle = bundleFor(items);
   return (
     <div className="wrap section" style={{ maxWidth: 760 }}>
       <h2>Your Cart</h2>
@@ -34,7 +36,25 @@ export default function Cart() {
                 <b>{taka(i.price * i.qty)}</b>
               </div>
             ))}
-            <div className="row total"><span>Subtotal</span><span>{taka(subtotal)}</span></div>
+            <div className="row"><span>Subtotal</span><span className={bundle.discount ? 'strike' : ''}>{taka(subtotal)}</span></div>
+            {bundle.discount > 0 && (
+              <>
+                <div className="row" style={{ color: '#6fce8b', fontWeight: 700 }}>
+                  <span>Bundle deal ({bundle.percent}% off {bundle.count} small decants)</span>
+                  <span>−{taka(bundle.discount)}</span>
+                </div>
+                <div className="row total"><span>Subtotal after deal</span><span>{taka(subtotal - bundle.discount)}</span></div>
+              </>
+            )}
+            {bundle.count === 1 && (
+              <p className="deal-hint">Aro 1ta small decant (3/5ml) nile 5% OFF, 3ta nile 10% OFF — cart-e auto apply hobe.</p>
+            )}
+            {bundle.count === 2 && (
+              <p className="deal-hint">Bundle deal 5% OFF applied. Aro 1ta small decant nile 10% OFF hobe.</p>
+            )}
+            {bundle.count >= 3 && (
+              <p className="deal-hint">Bundle deal 10% OFF applied. Coupon-er sathe stack hobe na — jeta discount boro, shetai apply hobe.</p>
+            )}
             <p style={{ color: 'var(--muted)', fontSize: 13 }}>Delivery: Dhaka ৳70 / Outside ৳130 · Free over ৳3,000 · Cash on Delivery</p>
           </div>
           <p style={{ marginTop: 18, display: 'flex', gap: 10, flexWrap: 'wrap' }}>

@@ -1,7 +1,7 @@
 'use client';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { api, taka, itemLabel } from '../components';
+import { api, taka, itemLabel, DiscountRows } from '../components';
 
 const STEPS = ['placed', 'confirmed', 'dispatched', 'delivered'];
 const LABELS = { placed: 'ORDER PLACED', confirmed: 'CONFIRMED', dispatched: 'DISPATCHED', delivered: 'DELIVERED' };
@@ -76,6 +76,7 @@ function TrackInner() {
           {order.items.map((i, k) => (
             <div className="row" key={k}><span>{itemLabel(i)} × {i.qty}</span><span>{taka(i.price * i.qty)}</span></div>
           ))}
+          <DiscountRows order={order} />
           <div className="row"><span>Delivery</span><span>{order.delivery === 0 ? 'FREE' : taka(order.delivery)}</span></div>
           <div className="row total"><span>Total (COD)</span><span>{taka(order.total)}</span></div>
         </div>

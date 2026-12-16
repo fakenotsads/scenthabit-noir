@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api, taka, useCart, itemLabel } from '../components';
+import { api, taka, useCart, itemLabel, DiscountRows } from '../components';
 import { IconStar, IconCheck } from '../icons';
 
 export default function Profile() {
@@ -169,7 +169,7 @@ export default function Profile() {
             );
           })}
           <div className="row"><span>Delivery</span><span>{o.delivery === 0 ? 'FREE' : taka(o.delivery)}</span></div>
-          {o.discount > 0 && <div className="row"><span>Coupon {o.couponCode}</span><span>−{taka(o.discount)}</span></div>}
+          <DiscountRows order={o} />
           <p style={{ marginTop: 14 }}>
             <Link href={`/track?code=${encodeURIComponent(o.code)}`} className="btn">Track Order</Link>
           </p>

@@ -201,7 +201,10 @@ export default function Admin() {
                     <tr key={o.id}>
                       <td data-label="Order"><b>{o.code}</b><br /><small>{new Date(o.createdAt).toLocaleString()}</small></td>
                       <td data-label="Customer">{o.customer.name}<br />{o.customer.phone}<br /><small>{o.customer.address} ({o.customer.zone})</small></td>
-                      <td data-label="Items">{o.items.map((i, k) => <div key={k}>{itemLabel(i)} × {i.qty}</div>)}</td>
+                      <td data-label="Items">{o.items.map((i, k) => <div key={k}>{itemLabel(i)} × {i.qty}</div>)}
+                        {o.bundleDiscount > 0 && <div style={{ color: '#6fce8b' }}>Bundle deal −{taka(o.bundleDiscount)}</div>}
+                        {o.couponCode && o.discount > 0 && <div style={{ color: '#6fce8b' }}>Coupon {o.couponCode} −{taka(o.discount)}</div>}
+                      </td>
                       <td data-label="Total">{taka(o.total)}<br /><small>COD</small></td>
                       <td data-label="Est. profit">{o.estProfit == null ? <small>—</small> : <b style={{ color: o.estProfit >= 0 ? '#6fce8b' : 'var(--red)' }}>{taka(Math.round(o.estProfit))}</b>}</td>
                       <td data-label="Status">
@@ -786,7 +789,8 @@ export default function Admin() {
                     <tr key={k}><td>{itemLabel(i)}</td><td>{i.qty}</td><td>{taka(i.price * i.qty)}</td></tr>
                   ))}
                   <tr><td>Subtotal</td><td></td><td>{taka(invoice.subtotal)}</td></tr>
-                  {invoice.discount > 0 && <tr><td>Coupon {invoice.couponCode}</td><td></td><td>−{taka(invoice.discount)}</td></tr>}
+                  {invoice.bundleDiscount > 0 && <tr><td>Bundle deal ({invoice.bundlePercent}% off small decants)</td><td></td><td>−{taka(invoice.bundleDiscount)}</td></tr>}
+                  {invoice.couponCode && invoice.discount > 0 && <tr><td>Coupon {invoice.couponCode}</td><td></td><td>−{taka(invoice.discount)}</td></tr>}
                   <tr><td>Delivery</td><td></td><td>{invoice.delivery === 0 ? 'FREE' : taka(invoice.delivery)}</td></tr>
                   <tr><td><b>Total (Cash on Delivery)</b></td><td></td><td><b>{taka(invoice.total)}</b></td></tr>
                 </tbody>

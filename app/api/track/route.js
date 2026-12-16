@@ -14,7 +14,9 @@ export async function POST(req) {
   return NextResponse.json({
     order: {
       code: order.code, status: order.status, items: order.items,
-      subtotal: order.subtotal, discount: order.discount, delivery: order.delivery,
+      subtotal: order.subtotal, discount: order.discount, couponCode: order.couponCode || '',
+      bundleDiscount: order.bundleDiscount || 0, bundlePercent: order.bundlePercent || 0,
+      delivery: order.delivery,
       total: order.total, createdAt: order.createdAt,
     },
   });

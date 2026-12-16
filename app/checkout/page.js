@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api, taka, useCart, useShop, cartWarnings, itemLabel } from '../components';
+import { api, taka, useCart, useShop, cartWarnings, itemLabel, DiscountRows } from '../components';
+import { bundleFor } from '../../lib/bundle';
 import { IconAlert, IconCheck, IconArrowLeft } from '../icons';
 
 export default function Checkout() {
@@ -14,13 +15,31 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [couponInfo, setCouponInfo] = useState(null); // {code, percent} | {error}
 
   useEffect(() => {
     if (user) setForm((f) => ({ ...f, name: f.name || user.name, phone: f.phone || user.phone, address: f.address || user.address || '' }));
   }, [user]);
 
+  // Bundle vs coupon preview: they never stack, bigger discount wins.
+  // Server recomputes both at order creation — this is display only.
+  const bundle = bundleFor(items);
+  const couponDiscount = couponInfo?.percent ? Math.round((subtotal * couponInfo.percent) / 100) : 0;
+  const bundleWins = bundle.discount > 0 && bundle.discount >= couponDiscount;
+  const appliedDiscount = bundleWins ? bundle.discount : couponDiscount;
+  useEffect(() => {
+    const code = form.coupon.trim();
+    if (!code) { setCouponInfo(null); return undefined; }
+    const t = setTimeout(() => {
+      api('/api/coupon', { code })
+        .then((d) => setCouponInfo(d))
+        .catch((e) => setCouponInfo({ error: e.message }));
+    }, 450);
+    return () => clearTimeout(t);
+  }, [form.coupon]);
+
   const settings = data?.settings || { dhaka: 70, outside: 130, freeOver: 3000 };
-  const delivery = subtotal >= settings.freeOver ? 0 : (form.zone === 'dhaka' ? settings.dhaka : settings.outside);
+  const delivery = subtotal - appliedDiscount >= settings.freeOver ? 0 : (form.zone === 'dhaka' ? settings.dhaka : settings.outside);
 
   if (user === undefined) return <div className="wrap section">Loading…</div>;
   if (!user) {
@@ -48,6 +67,7 @@ export default function Checkout() {
         {(done.items || []).map((i, k) => (
           <div className="row" key={k} style={{ textAlign: 'left' }}><span>{itemLabel(i)} × {i.qty}</span><span>{taka(i.price * i.qty)}</span></div>
         ))}
+        <div style={{ textAlign: 'left' }}><DiscountRows order={done} /></div>
         <p className="sub" style={{ marginTop: 12 }}>Total {taka(done.total)} — Cash on Delivery. We will confirm soon.<br />
           You can also see this order anytime in My Profile → My Orders.</p>
         <Link href={`/track?code=${encodeURIComponent(done.code)}`} className="btn">Track Order</Link>{' '}
@@ -90,13 +110,31 @@ export default function Checkout() {
         </select>
         <label>Coupon code (optional)</label>
         <input value={form.coupon} onChange={(e) => setForm({ ...form, coupon: e.target.value })} placeholder="SC10" />
+        {form.coupon.trim() && couponInfo?.error && <p className="deal-hint" style={{ color: 'var(--red)' }}>{couponInfo.error}</p>}
+        {form.coupon.trim() && couponInfo?.percent && bundle.discount > 0 && (
+          <p className="deal-hint">
+            {bundleWins
+              ? `Bundle deal (${taka(bundle.discount)} off) coupon (${taka(couponDiscount)} off) theke boro — bundle deal-i apply hobe, coupon stack hobe na.`
+              : `Coupon ${couponInfo.code} (${taka(couponDiscount)} off) bundle deal (${taka(bundle.discount)} off) theke boro — coupon-i apply hobe.`}
+          </p>
+        )}
         <div style={{ marginTop: 18 }}>
           {items.map((i) => (
             <div className="row" key={i.key}><span>{itemLabel(i)} × {i.qty}</span><span>{taka(i.price * i.qty)}</span></div>
           ))}
-          <div className="row"><span>Subtotal</span><span>{taka(subtotal)}</span></div>
+          <div className="row"><span>Subtotal</span><span className={appliedDiscount ? 'strike' : ''}>{taka(subtotal)}</span></div>
+          {bundleWins && (
+            <div className="row" style={{ color: '#6fce8b', fontWeight: 700 }}>
+              <span>Bundle deal ({bundle.percent}% off {bundle.count} small decants)</span><span>−{taka(bundle.discount)}</span>
+            </div>
+          )}
+          {!bundleWins && couponDiscount > 0 && (
+            <div className="row" style={{ color: '#6fce8b', fontWeight: 700 }}>
+              <span>Coupon {couponInfo.code} ({couponInfo.percent}% off)</span><span>−{taka(couponDiscount)}</span>
+            </div>
+          )}
           <div className="row"><span>Delivery</span><span>{delivery === 0 ? 'FREE' : taka(delivery)}</span></div>
-          <div className="row total"><span>Total (COD)</span><span>{taka(subtotal + delivery)}{form.coupon ? ' − coupon' : ''}</span></div>
+          <div className="row total"><span>Total (COD)</span><span>{taka(subtotal - appliedDiscount + delivery)}</span></div>
         </div>
         <button className="btn sticky-cta" style={{ width: '100%', marginTop: 16 }} disabled={busy}>
           {busy ? 'Placing order…' : 'Place Order — Cash on Delivery'}

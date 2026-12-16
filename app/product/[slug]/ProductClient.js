@@ -143,6 +143,11 @@ export default function ProductClient({ slug }) {
             ))}
           </div>
           <div className="price" style={{ fontSize: 26, margin: '14px 0' }}>{taka(size.price)} <small>/ {size.ml}ml</small></div>
+          {!isAtomizer && (
+            <p className="deal-hint" style={{ margin: '0 0 14px' }}>
+              Bundle deal: 2ta small decant (3/5ml) nile 5% OFF, 3ta nile 10% OFF — cart-e auto apply hobe.
+            </p>
+          )}
           <p style={{ color: soldOut ? 'var(--red)' : '#6fce8b', fontSize: 14, marginBottom: 16 }}>
             {wasVisible ? 'Unavailable' : soldOut ? 'Sold out' : 'In stock'} · Cash on Delivery · Dhaka ৳70 / Outside ৳130
           </p>

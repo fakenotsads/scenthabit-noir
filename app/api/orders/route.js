@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { all, findOne, insert, update, ensureSeed, getSettings } from '../../../lib/db';
 import { getSession, normPhone } from '../../../lib/auth';
+import { bundleFor } from '../../../lib/bundle';
 
 export const dynamic = 'force-dynamic';
 const err = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
@@ -80,14 +81,26 @@ export async function POST(req) {
     if ((p.stockMl ?? 0) < ml) return err(`${p.name} is out of stock for that size`);
   }
 
-  let discount = 0;
+  // Bundle deal recomputed server-side from the validated lines (never
+  // trust a client-sent discount). Coupon NEVER stacks with the bundle:
+  // whichever discount is bigger applies (tie → bundle).
+  const bundle = bundleFor(lines.map((l) => {
+    const p = products.find((x) => x.id === l.productId);
+    return { ...l, eligible: l.ml <= 5 && !p.categories?.includes('Atomizer') };
+  }));
+  let couponDiscount = 0;
   let couponCode = '';
   if (body.coupon) {
-    const coupon = await findOne('coupons', (c) => c.code === String(body.coupon).toUpperCase() && c.active !== false);
+    const coupon = await findOne('coupons', (c) => c.code === String(body.coupon).trim().toUpperCase() && c.active !== false);
     if (!coupon) return err('Invalid coupon code');
-    discount = Math.round((subtotal * coupon.percent) / 100);
+    couponDiscount = Math.round((subtotal * coupon.percent) / 100);
     couponCode = coupon.code;
   }
+  const bundleApplied = bundle.discount >= couponDiscount && bundle.discount > 0;
+  const discount = bundleApplied ? bundle.discount : couponDiscount;
+  const bundleDiscount = bundleApplied ? bundle.discount : 0;
+  const bundlePercent = bundleApplied ? bundle.percent : 0;
+  if (bundleApplied) couponCode = '';
 
   const settings = await getSettings();
   const delivery = subtotal - discount >= settings.freeOver ? 0 : (zone === 'dhaka' ? settings.dhaka : settings.outside);
@@ -96,7 +109,7 @@ export async function POST(req) {
 
   const order = await insert('orders', {
     code, userId: user.id, customer: { name, phone, address, zone, username: user.username },
-    items: lines, subtotal, discount, couponCode, delivery, total,
+    items: lines, subtotal, discount, couponCode, bundleDiscount, bundlePercent, delivery, total,
     payment: 'Cash on Delivery', status: 'placed', createdAt: Date.now(),
   });
 

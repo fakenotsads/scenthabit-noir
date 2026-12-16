@@ -9,6 +9,22 @@ export const taka = (n) => '৳' + Number(n || 0).toLocaleString('en-IN');
 // Cart/order line label; colour only when the item has one (atomizer),
 // so old orders and perfumes render exactly as before.
 export const itemLabel = (i) => `${i.name} ${i.ml}ml${i.color ? ` · ${i.color}` : ''}`;
+
+// Discount rows for an order (bundle deal and coupon never stack, so at
+// most one of these shows; old orders simply have neither).
+export function DiscountRows({ order }) {
+  if (!order) return null;
+  return (
+    <>
+      {order.bundleDiscount > 0 && (
+        <div className="row"><span>Bundle deal ({order.bundlePercent}% off small decants)</span><span>−{taka(order.bundleDiscount)}</span></div>
+      )}
+      {order.couponCode && order.discount > 0 && (
+        <div className="row"><span>Coupon {order.couponCode}</span><span>−{taka(order.discount)}</span></div>
+      )}
+    </>
+  );
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function api(url, body) {
