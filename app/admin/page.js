@@ -561,7 +561,7 @@ export default function Admin() {
                       <h3>{p.name}</h3>
                       <p className="sub" style={{ marginBottom: 4 }}>
                         {cfg.basePrice > 0
-                          ? <>Base: {fmt(cfg.basePrice)} / {cfg.bottleMl || 100}ml{cfg.source && <> · <a href={cfg.source} target="_blank" rel="noreferrer" style={{ color: 'var(--gold2)' }}>ScentZone ↗</a></>}{cfg.signatureRange && <> · Signature range: {cfg.signatureRange} (per-size not shown on their site — type below)</>}{cfg.signatureSource && <> · <a href={cfg.signatureSource} target="_blank" rel="noreferrer" style={{ color: 'var(--gold2)' }}>SignatureFrag ↗</a></>}</>
+                          ? <>Base: {fmt(cfg.basePrice)} / {cfg.bottleMl || 100}ml{cfg.source && <> · <a href={cfg.source} target="_blank" rel="noreferrer" style={{ color: 'var(--gold2)' }}>ScentZone ↗</a></>}{cfg.signatureRange && <> · Signature range: {cfg.signatureRange} (per-size prices in the table)</>}{cfg.signatureSource && <> · <a href={cfg.signatureSource} target="_blank" rel="noreferrer" style={{ color: 'var(--gold2)' }}>SignatureFrag ↗</a></>}</>
                           : <span style={{ color: '#f0b04a' }}>⚠ Base price not found — enter it below</span>}
                       </p>
                       <div className="field-grid">
