@@ -627,3 +627,41 @@ input:focus,select:focus,textarea:focus{outline:2px solid #ffffff;outline-offset
 @media(max-width:760px){
   table.resp-table tr{border-radius:var(--radius)}
 }
+
+/* Panel padding fix (Sad screenshot 2026-12-16): .section{padding:40px 0}
+   was overriding .panel{padding:20px} at equal specificity, so a
+   section+panel (How ordering works) had ZERO horizontal inner padding
+   and text touched the panel edge. Section-panels get real inner padding
+   everywhere (also covers wrap+section+panel auth/confirmation boxes). */
+.section.panel{padding:34px 36px}
+.how-panel{margin:6px 0 14px}
+.how-panel h2{margin-bottom:22px}
+.how-steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.how-steps li{display:flex;flex-direction:column;gap:10px;min-width:0}
+.how-num{width:34px;height:34px;border-radius:50%;border:1px solid var(--line-strong);
+  background:var(--panel2);color:#ffffff;font-weight:800;font-size:15px;
+  display:flex;align-items:center;justify-content:center;flex:none}
+.how-steps p{color:var(--muted);font-size:14px;line-height:1.65}
+@media(max-width:900px){.how-steps{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){
+  .section.panel{padding:24px 20px}
+  .how-panel h2{margin-bottom:18px}
+  .how-steps{gap:18px 16px}
+}
+@media(max-width:380px){.how-steps{grid-template-columns:1fr}}
+
+/* Header badge clipping fix (Sad screenshot 2026-12-16): .wrap{padding:0 24px}
+   (v2 polish block) was wiping .header-in's vertical padding, so the 44px
+   ADMIN/CART buttons filled the whole header height and the red cart badge
+   (top:-7px) poked above the header into the topbar and looked cut off.
+   Restore header vertical padding; badge then sits fully inside the header.
+   Same wipe hit .trust-in on laptop (strip text touching top/bottom). */
+.header-in{padding-top:14px;padding-bottom:14px}
+.header-cart{overflow:visible;margin-right:8px}
+.header-cart .badge{top:-8px;right:-8px;z-index:3}
+.trust-in{padding-top:13px;padding-bottom:13px}
+@media(max-width:760px){
+  .header-in{padding-top:10px;padding-bottom:10px}
+  .header-cart{margin-right:8px}
+  .trust-in{padding-top:16px;padding-bottom:16px}
+}

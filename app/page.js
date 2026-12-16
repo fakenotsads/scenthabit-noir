@@ -108,12 +108,14 @@ export default function Home() {
             </>
           ) : <SkeletonGrid />}
         </section>
-        <section className="section panel">
+        <section className="section panel how-panel">
           <h2>How ordering works</h2>
-          <p className="sub" style={{ marginBottom: 0, lineHeight: 1.8 }}>
-            1. Pick your perfume &amp; size → 2. Register/login (phone or username) → 3. Checkout with Cash on Delivery
-            (Dhaka ৳70 / outside ৳130, FREE delivery on orders over ৳{(data?.settings?.freeOver ?? 1500).toLocaleString('en-IN')}) → 4. Track your order anytime.
-          </p>
+          <ol className="how-steps">
+            <li><span className="how-num">1</span><p>Pick your perfume &amp; size</p></li>
+            <li><span className="how-num">2</span><p>Register/login (phone or username)</p></li>
+            <li><span className="how-num">3</span><p>Checkout with Cash on Delivery (Dhaka ৳70 / outside ৳130, FREE delivery on orders over ৳{(data?.settings?.freeOver ?? 1500).toLocaleString('en-IN')})</p></li>
+            <li><span className="how-num">4</span><p>Track your order anytime</p></li>
+          </ol>
         </section>
       </div>
     </>
