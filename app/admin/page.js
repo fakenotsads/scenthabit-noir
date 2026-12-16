@@ -200,7 +200,7 @@ export default function Admin() {
                   {data.orders.map((o) => (
                     <tr key={o.id}>
                       <td data-label="Order"><b>{o.code}</b><br /><small>{new Date(o.createdAt).toLocaleString()}</small></td>
-                      <td data-label="Customer">{o.customer.name}<br />{o.customer.phone}<br /><small>{o.customer.address} ({o.customer.zone})</small></td>
+                      <td data-label="Customer">{o.customer.name}<br />{o.customer.phone}<br /><small>{o.customer.address}{o.customer.district ? `, ${o.customer.district}` : ''} ({o.customer.zone})</small></td>
                       <td data-label="Items">{o.items.map((i, k) => <div key={k}>{itemLabel(i)} × {i.qty}</div>)}
                         {o.bundleDiscount > 0 && <div style={{ color: '#6fce8b' }}>Bundle deal −{taka(o.bundleDiscount)}</div>}
                         {o.couponCode && o.discount > 0 && <div style={{ color: '#6fce8b' }}>Coupon {o.couponCode} −{taka(o.discount)}</div>}
@@ -620,7 +620,7 @@ export default function Admin() {
                   Profit = our price − (base bottle price ÷ bottle ml × decant ml) − empty bottle cost.
                   Base price from ScentZone, decant reference from SignatureFrag (checked 2026-12-16).
                   Empty bottle: 3ml ৳35 · 5ml ৳40 · 10ml ৳50 (yours); 15ml/30ml are estimates — edit below.
-                  Order profit is estimated with current costs, delivery excluded, coupon deducted. Note: on FREE-delivery orders (৳1,500+) you bear the courier cost yourself — it is not deducted here.
+                  Order profit is estimated with current costs, delivery excluded, coupon deducted.
                 </p>
                 <div className="panel" style={{ marginBottom: 16 }}>
                   <h3 style={{ marginBottom: 4 }}>Empty decant bottle cost (৳)</h3>
@@ -700,8 +700,6 @@ export default function Admin() {
               <input type="number" min="0" value={settingsForm.dhaka} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, dhaka: e.target.value }); }} />
               <label>Delivery — Outside Dhaka ৳</label>
               <input type="number" min="0" value={settingsForm.outside} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, outside: e.target.value }); }} />
-              <label>Free delivery over ৳ (discounted subtotal; 0 = off)</label>
-              <input type="number" min="0" value={settingsForm.freeOver} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, freeOver: e.target.value }); }} />
               <label>Premium atomizer bottle upgrade (10ml perfume) +৳</label>
               <input type="number" min="0" value={settingsForm.premiumBottleUpgrade ?? 149} onChange={(e) => { setSettingsDirty(true); setSettingsForm({ ...settingsForm, premiumBottleUpgrade: e.target.value }); }} />
               <label>WhatsApp number (with country code)</label>
@@ -783,7 +781,7 @@ export default function Admin() {
             <div className="invoice">
               <h2>ScentHabit — Invoice</h2>
               <p>Order: <b>{invoice.code}</b> · {new Date(invoice.createdAt).toLocaleString()}</p>
-              <p>{invoice.customer.name} · {invoice.customer.phone}<br />{invoice.customer.address} ({invoice.customer.zone})</p>
+              <p>{invoice.customer.name} · {invoice.customer.phone}<br />{invoice.customer.address}{invoice.customer.district ? `, ${invoice.customer.district}` : ''} ({invoice.customer.zone})</p>
               <table>
                 <thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead>
                 <tbody>

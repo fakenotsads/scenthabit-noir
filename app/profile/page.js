@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, taka, useCart, itemLabel, DiscountRows } from '../components';
 import { IconStar, IconCheck } from '../icons';
+import { DISTRICTS } from '../../lib/districts';
 
 export default function Profile() {
   const { user, setUser } = useCart();
   const router = useRouter();
   const [orders, setOrders] = useState(null);
-  const [form, setForm] = useState({ name: '', email: '', address: '' });
+  const [form, setForm] = useState({ name: '', email: '', address: '', district: '' });
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
@@ -22,7 +23,7 @@ export default function Profile() {
 
   useEffect(() => {
     if (!user) return undefined;
-    setForm({ name: user.name, email: user.email || '', address: user.address || '' });
+    setForm({ name: user.name, email: user.email || '', address: user.address || '', district: user.district || '' });
     loadOrders();
     if (!reviewInit.current) {
       reviewInit.current = true;
@@ -102,6 +103,11 @@ export default function Profile() {
         <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <label>Email</label>
         <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        <label>District</label>
+        <select value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })}>
+          <option value="">Select your district</option>
+          {DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
+        </select>
         <label>Saved address</label>
         <textarea rows={2} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
         <p style={{ marginTop: 16, display: 'flex', gap: 10, flexWrap: 'wrap' }}>

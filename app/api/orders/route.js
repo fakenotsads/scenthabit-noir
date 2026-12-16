@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { all, findOne, insert, update, ensureSeed, getSettings } from '../../../lib/db';
 import { getSession, normPhone } from '../../../lib/auth';
 import { bundleFor } from '../../../lib/bundle';
-import { deliveryFor } from '../../../lib/delivery';
+import { deliveryForDistrict } from '../../../lib/delivery';
 
 export const dynamic = 'force-dynamic';
 const err = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
@@ -35,8 +35,12 @@ export async function POST(req) {
   const name = String(body.name || user.name || '').trim();
   const phone = normPhone(body.phone || user.phone);
   const address = String(body.address || '').trim();
-  const zone = body.zone === 'outside' ? 'outside' : 'dhaka';
   if (!name || !/^01\d{9}$/.test(phone) || !address) return err('Name, valid phone and address are required');
+  // Delivery charge is automatic from the district (Sad 2026-12-16):
+  // Dhaka district = Inside Dhaka, any other district = Outside Dhaka.
+  // Client-sent zone/delivery/total are ignored and recomputed below.
+  const districtInfo = deliveryForDistrict(body.district || user.district, await getSettings());
+  if (!districtInfo.district) return err('Please select your district');
 
   const products = await all('products');
   const shopSettings = await getSettings();
@@ -127,15 +131,12 @@ export async function POST(req) {
   const bundlePercent = bundleApplied ? bundle.percent : 0;
   if (bundleApplied) couponCode = '';
 
-  const settings = await getSettings();
-  // Free delivery at/above settings.freeOver (৳1,500) on the discounted
-  // subtotal — recomputed here, client totals never trusted.
-  const delivery = deliveryFor(subtotal - discount, settings, zone).delivery;
+  const delivery = districtInfo.delivery;
   const total = subtotal - discount + delivery;
   const code = await newOrderCode();
 
   const order = await insert('orders', {
-    code, userId: user.id, customer: { name, phone, address, zone, username: user.username },
+    code, userId: user.id, customer: { name, phone, address, district: districtInfo.district, zone: districtInfo.zone, username: user.username },
     items: lines, subtotal, discount, couponCode, bundleDiscount, bundlePercent, delivery, total,
     payment: 'Cash on Delivery', status: 'placed', createdAt: Date.now(),
   });

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { all, findOne, insert, update, ensureSeed } from '../../../lib/db';
 import { hashPassword, verifyPassword, normPhone, setSessionCookie, clearSessionCookie, getSession, publicUser } from '../../../lib/auth';
+import { findDistrict } from '../../../lib/districts';
 
 export const dynamic = 'force-dynamic';
 const err = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
@@ -13,7 +14,7 @@ async function seedAdmin(identifier, password) {
   if (!idOk || password !== adminPass) return null;
   let admin = await findOne('users', (u) => u.role === 'admin');
   const data = { name: 'Admin', username: 'admin', phone: adminPhone, role: 'admin', passwordHash: hashPassword(adminPass) };
-  admin = admin ? await update('users', admin.id, data) : await insert('users', { ...data, email: '', address: '', createdAt: Date.now() });
+  admin = admin ? await update('users', admin.id, data) : await insert('users', { ...data, email: '', address: '', district: '', createdAt: Date.now() });
   return admin;
 }
 
@@ -35,7 +36,7 @@ export async function POST(req) {
     if (users.some((u) => u.username === username)) return err('Username already taken');
     if (users.some((u) => u.phone === phone)) return err('Phone number already registered — please login');
     const user = await insert('users', {
-      name, username, phone, email: String(body.email || '').trim(), address: '',
+      name, username, phone, email: String(body.email || '').trim(), address: '', district: '',
       role: 'customer', passwordHash: hashPassword(password), createdAt: Date.now(),
     });
     await setSessionCookie({ uid: user.id, role: 'customer' }, body.remember !== false);
@@ -68,6 +69,7 @@ export async function POST(req) {
       name: String(body.name || '').trim(),
       email: String(body.email || '').trim(),
       address: String(body.address || '').trim(),
+      district: findDistrict(body.district) || '',
     };
     if (!patch.name) return err('Name is required');
     const user = await update('users', session.uid, patch);

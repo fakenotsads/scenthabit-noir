@@ -53,9 +53,6 @@ export default function Home() {
       <Link href="/shop" className="deal-strip">
         <span className="wrap deal-in">
           <b>Bundle Deal:</b> Buy 2 small decants (3/5ml) get <span className="deal-pct">5% OFF</span> · Buy 3 or more get <span className="deal-pct">10% OFF</span> — auto-applied in cart
-          {(data?.settings?.freeOver ?? 1500) > 0 && (
-            <span className="deal-free">FREE delivery on orders over ৳{(data?.settings?.freeOver ?? 1500).toLocaleString('en-IN')}</span>
-          )}
         </span>
       </Link>
       <div className="trust-strip">
@@ -63,7 +60,7 @@ export default function Home() {
           <span><IconShield /> 100% Original Perfumes</span>
           <span><IconCash /> Cash on Delivery</span>
           <span><IconPackage size={16} /> Sealed Atomizer</span>
-          <span><IconTruck /> Dhaka ৳70 · Outside ৳130 · FREE over ৳{(data?.settings?.freeOver ?? 1500).toLocaleString('en-IN')}</span>
+          <span><IconTruck /> Delivery: Dhaka ৳70 · Outside Dhaka ৳130</span>
         </div>
       </div>
       <div className="wrap">
@@ -113,7 +110,7 @@ export default function Home() {
           <ol className="how-steps">
             <li><span className="how-num">1</span><p>Pick your perfume &amp; size</p></li>
             <li><span className="how-num">2</span><p>Register/login (phone or username)</p></li>
-            <li><span className="how-num">3</span><p>Checkout with Cash on Delivery (Dhaka ৳70 / outside ৳130, FREE delivery on orders over ৳{(data?.settings?.freeOver ?? 1500).toLocaleString('en-IN')})</p></li>
+            <li><span className="how-num">3</span><p>Checkout with Cash on Delivery — delivery charge is set automatically from your district (Dhaka ৳70 / outside Dhaka ৳130)</p></li>
             <li><span className="how-num">4</span><p>Track your order anytime</p></li>
           </ol>
         </section>

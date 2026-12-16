@@ -521,12 +521,6 @@ footer.site{padding-bottom:40px}
 .bottle-card.on{border-color:var(--accent);outline:2px solid var(--accent)}
 .bottle-card.on b{color:var(--accent-soft)}
 @media(max-width:760px){.bottle-grid{max-width:none}}
-.free-del{margin:14px 0 4px}
-.free-del-text{font-size:14px;line-height:1.55;margin:0 0 8px;color:var(--accent-soft)}
-.free-del-text b{color:#fff}
-.free-del-track{height:8px;border-radius:99px;background:#173528;overflow:hidden}
-.free-del-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),#4ade80);transition:width .35s ease}
-.deal-free{display:block;margin-top:6px;color:#4ade80;font-weight:800}
 
 /* --- Look A2: emerald + white (Sad's pick, 2026-12-16) ---
    Deep emerald surfaces, white/ivory accents, no gold/champagne.
@@ -589,16 +583,13 @@ input,select,textarea{background:#081a13;border-color:var(--line-strong);border-
 input:focus,select:focus,textarea:focus{outline:2px solid #ffffff;outline-offset:1px;border-color:#ffffff}
 :focus-visible{outline:2px solid #ffffff;outline-offset:2px}
 .check input{accent-color:#ffffff}
-/* deal + free-delivery strip */
+/* deal strip */
 .deal-strip{background:#0c2419;border-bottom:1px solid var(--line);color:var(--accent-soft)}
 .deal-strip b{color:#ffffff}
 .deal-strip .deal-pct{color:#ffffff}
-.deal-free{color:var(--success)}
 .trust-strip{background:#081a13;border-color:var(--line)}
 .trust-in{color:var(--accent-soft)}
 .trust-in svg,.trust-row svg{color:#ffffff}
-.free-del-text{color:var(--accent-soft)}
-.free-del-fill{background:linear-gradient(90deg,#ffffff,var(--success))}
 /* selection cards: white outline when chosen */
 .colour-tile img{background:#081a13;border-radius:13px 13px 0 0}
 .colour-tile.on{border-color:#ffffff;outline:2px solid #ffffff;color:#ffffff}

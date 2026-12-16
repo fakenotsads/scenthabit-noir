@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { taka, useCart, useShop, cartWarnings, missingColourItems, FreeDeliveryBar } from '../components';
+import { taka, useCart, useShop, cartWarnings, missingColourItems } from '../components';
 import { IconAlert } from '../icons';
 import { bundleFor } from '../../lib/bundle';
 
@@ -67,8 +67,7 @@ export default function Cart() {
             {bundle.count >= 3 && (
               <p className="deal-hint">Bundle deal 10% OFF applied. It cannot be combined with a coupon — the bigger discount applies.</p>
             )}
-            <FreeDeliveryBar net={subtotal - bundle.discount} settings={data?.settings} />
-            <p style={{ color: 'var(--muted)', fontSize: 13 }}>Delivery: Dhaka {taka(data?.settings?.dhaka ?? 70)} / Outside {taka(data?.settings?.outside ?? 130)}{(data?.settings?.freeOver ?? 1500) > 0 ? ` · FREE on orders over ${taka(data?.settings?.freeOver ?? 1500)}` : ''} · Cash on Delivery</p>
+            <p style={{ color: 'var(--muted)', fontSize: 13 }}>Delivery charge is calculated at checkout from your address — Dhaka {taka(data?.settings?.dhaka ?? 70)} / Outside Dhaka {taka(data?.settings?.outside ?? 130)} · Cash on Delivery</p>
           </div>
           <p style={{ marginTop: 18, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             {noColour.length > 0 ? (

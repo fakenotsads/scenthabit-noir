@@ -192,7 +192,7 @@ export async function POST(req) {
       key: 'shop',
       dhaka: Math.max(0, Number(body.dhaka) || 0),
       outside: Math.max(0, Number(body.outside) || 0),
-      freeOver: Math.max(0, Number(body.freeOver) || 0),
+      freeOver: 0, // free delivery removed (Sad 2026-12-16)
       whatsapp: String(body.whatsapp || '').replace(/\D/g, ''),
       premiumBottleUpgrade: Math.min(1000, Math.max(0, Number(body.premiumBottleUpgrade) || 0)),
     };
