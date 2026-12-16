@@ -1,16 +1,78 @@
 'use client';
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import Image from 'next/image';
+import { IconUser, IconCart, IconHome, IconBag, IconPackage, IconWhatsApp, IconCheck, IconStar } from './icons';
 
 export const taka = (n) => '৳' + Number(n || 0).toLocaleString('en-IN');
+// Cart/order line label; colour only when the item has one (atomizer),
+// so old orders and perfumes render exactly as before. Premium-bottle
+// perfume lines name the bottle + colour + upgrade charge.
+export const itemLabel = (i) => (i.premiumBottle
+  ? `${i.name} ${i.ml}ml · Premium Atomizer Bottle — Colour: ${i.color || '?'} (+${taka(i.upgradePrice ?? 149)})`
+  : `${i.name} ${i.ml}ml${i.color ? ` · ${i.color}` : ''}`);
+
+// Discount rows for an order (bundle deal and coupon never stack, so at
+// most one of these shows; old orders simply have neither).
+export function DiscountRows({ order }) {
+  if (!order) return null;
+  return (
+    <>
+      {order.bundleDiscount > 0 && (
+        <div className="row"><span>Bundle deal ({order.bundlePercent}% off small decants)</span><span>−{taka(order.bundleDiscount)}</span></div>
+      )}
+      {order.couponCode && order.discount > 0 && (
+        <div className="row"><span>Coupon {order.couponCode}</span><span>−{taka(order.discount)}</span></div>
+      )}
+    </>
+  );
+}
+// Free-delivery progress (threshold from admin settings, default ৳1,500;
+// 0 = offer off, renders nothing). net = discounted subtotal.
+export function FreeDeliveryBar({ net, settings }) {
+  const freeOver = Number(settings?.freeOver) || 0;
+  if (freeOver <= 0) return null;
+  const remaining = Math.max(0, freeOver - net);
+  const pct = Math.min(100, Math.round((net / freeOver) * 100));
+  return (
+    <div className="free-del" role="status">
+      <p className="free-del-text">
+        {remaining > 0
+          ? <>Add <b>{taka(remaining)}</b> more to get <b>FREE delivery</b></>
+          : <><b>You got FREE delivery</b> on this order</>}
+      </p>
+      <div className="free-del-track" aria-hidden="true">
+        <div className="free-del-fill" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 export async function api(url, body) {
-  const res = await fetch(url, body ? {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  } : undefined);
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Something went wrong');
-  return data;
+  // GETs are safe to retry (e.g. a deploy swapping instances mid-request,
+  // which used to surface as a raw "Failed to fetch" with 0 products).
+  // POSTs are never auto-retried: repeating one could duplicate an order.
+  const attempts = body ? 1 : 3;
+  let lastError = null;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    if (attempt > 0) await sleep(attempt === 1 ? 600 : 1500);
+    let res;
+    try {
+      res = await fetch(url, body ? {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      } : undefined);
+    } catch {
+      lastError = new Error('Could not load. Please check your connection and try again.');
+      continue;
+    }
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) return data;
+    lastError = new Error(data.error || 'Something went wrong. Please try again.');
+    if (res.status < 500) throw lastError;
+  }
+  throw lastError || new Error('Something went wrong. Please try again.');
 }
 
 const CartCtx = createContext(null);
@@ -35,12 +97,24 @@ export function CartProvider({ children }) {
     }).catch(() => {});
   }, []);
 
-  const add = (product, size) => {
-    const key = `${product.id}-${size.ml}`;
+  const add = (product, size, color = null, opts = {}) => {
+    // Same product + size + colour (+ premium bottle) merges; a different
+    // colour or bottle choice is its own cart line so Sad packs the
+    // right bottle. Premium upgrade price rides on the line; the order
+    // API recomputes it from settings and never trusts this value.
+    const colorName = color?.name || '';
+    const premium = !!opts.premiumBottle;
+    const upgradePrice = premium ? Math.max(0, Number(opts.upgradePrice) || 0) : 0;
+    const key = `${product.id}-${size.ml}${premium ? '-premium' : ''}${colorName ? `-${colorName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : ''}`;
     const found = items.find((i) => i.key === key);
     const next = found
       ? items.map((i) => (i.key === key ? { ...i, qty: i.qty + 1 } : i))
-      : [...items, { key, productId: product.id, slug: product.slug, name: product.name, brand: product.brand, image: product.image, ml: size.ml, price: size.price, qty: 1 }];
+      : [...items, {
+        key, productId: product.id, slug: product.slug, name: product.name, brand: product.brand,
+        image: color?.image || product.image, ml: size.ml, price: size.price + upgradePrice, qty: 1,
+        ...(colorName ? { color: colorName } : {}),
+        ...(premium ? { premiumBottle: true, upgradePrice } : {}),
+      }];
     save(next);
   };
   const setQty = (key, qty) => save(items.map((i) => (i.key === key ? { ...i, qty } : i)).filter((i) => i.qty > 0));
@@ -58,17 +132,23 @@ export function Header() {
       <div className="topbar">100% ORIGINAL PERFUMES · CASH ON DELIVERY NATIONWIDE</div>
       <header className="site">
         <div className="wrap header-in">
-          <Link href="/" className="logo">SCENT<span>HABIT</span> NOIR</Link>
+          <Link href="/" className="logo">SCENT<span>HABIT</span></Link>
           <nav className="main">
             <Link href="/">Home</Link>
             <Link href="/shop">Shop</Link>
-            <Link href="/shop?cat=For Men">For Him</Link>
-            <Link href="/shop?cat=For Women">For Her</Link>
+            <Link href="/shop?cat=For%20Men">For Him</Link>
             <Link href="/shop?cat=Unisex">Unisex</Link>
             <Link href="/track">Track Order</Link>
           </nav>
-          <Link href={user ? '/profile' : '/login'} className="icon-btn">{user ? (user.username || 'Profile') : 'Login'}</Link>
-          <Link href="/cart" className="icon-btn">Cart{count > 0 && <span className="badge">{count}</span>}</Link>
+          {/* Mobile only (CSS): profile hidden from top header, logo left,
+              cart icon far right. Laptop header unchanged.
+              Profile stays reachable via mobile bottom nav + footer. */}
+          <Link href={user ? '/profile' : '/login'} className="icon-btn header-profile" aria-label={user ? 'My profile' : 'Login'}>
+            <IconUser /><span className="icon-label">{user ? (user.username || 'Profile') : 'Login'}</span>
+          </Link>
+          <Link href="/cart" className="icon-btn header-cart" aria-label={`Cart${count ? `, ${count} items` : ''}`}>
+            <IconCart /><span className="icon-label">Cart</span>{count > 0 && <span className="badge">{count}</span>}
+          </Link>
         </div>
       </header>
     </>
@@ -77,28 +157,31 @@ export function Header() {
 
 export function Footer() {
   const { count } = useCart();
+  const pathname = usePathname();
+  const navCls = (href) => (pathname === href ? 'active' : undefined);
   return (
     <>
       <footer className="site">
         <div className="wrap">
           <div className="footer-grid">
             <div>
-              <div className="logo" style={{ fontSize: 20 }}>SCENT<span>HABIT</span> NOIR</div>
+              <div className="logo" style={{ fontSize: 20 }}>SCENT<span>HABIT</span></div>
               <p>Original perfume decants in Bangladesh — 3/5/10/15/30ml, hand-poured from the original bottle, sealed atomizer.</p>
             </div>
             <div>
               <h4>Shop</h4>
               <p><Link href="/shop">All Products</Link></p>
-              <p><Link href="/shop?cat=For Men">For Him</Link></p>
-              <p><Link href="/shop?cat=For Women">For Her</Link></p>
+              <p><Link href="/shop?cat=For%20Men">For Him</Link></p>
               <p><Link href="/shop?cat=Unisex">Unisex</Link></p>
+              <p><Link href="/shop?cat=Atomizer">Atomizer</Link></p>
             </div>
             <div>
               <h4>Brands</h4>
               <p><Link href="/shop?brand=Lattafa">Lattafa</Link></p>
               <p><Link href="/shop?brand=Armaf">Armaf</Link></p>
-              <p><Link href="/shop?brand=Afnan">Afnan</Link></p>
+              <p><Link href="/shop?brand=Khadlaj">Khadlaj</Link></p>
               <p><Link href="/shop?brand=Rasasi">Rasasi</Link></p>
+            <p><Link href="/shop?brand=French%20Avenue">French Avenue</Link></p>
             </div>
             <div>
               <h4>Help</h4>
@@ -109,18 +192,18 @@ export function Footer() {
             </div>
           </div>
           <div className="footer-bottom">
-            <span>© {new Date().getFullYear()} ScentHabit Noir — 100% original decants, COD nationwide.</span>
+            <span>© {new Date().getFullYear()} ScentHabit — 100% original decants, COD nationwide.</span>
             <Link href="/admin">Admin panel</Link>
           </div>
         </div>
       </footer>
-      <a className="wa-float" href="https://wa.me/8801610844204" target="_blank" rel="noreferrer" aria-label="WhatsApp order">✆</a>
+      <a className="wa-float" href="https://wa.me/8801610844204" target="_blank" rel="noreferrer" aria-label="WhatsApp order"><IconWhatsApp /></a>
       <nav className="bottom-nav">
-        <Link href="/">Home</Link>
-        <Link href="/shop">Shop</Link>
-        <Link href="/cart">Cart{count > 0 && <span className="badge">{count}</span>}</Link>
-        <Link href="/track">Track</Link>
-        <Link href="/profile">Profile</Link>
+        <Link href="/" className={navCls('/')}><IconHome />Home</Link>
+        <Link href="/shop" className={navCls('/shop')}><IconBag />Shop</Link>
+        <Link href="/cart" className={navCls('/cart')} aria-label={`Cart${count ? `, ${count} items` : ''}`}><IconCart size={22} />Cart{count > 0 && <span className="badge">{count}</span>}</Link>
+        <Link href="/track" className={navCls('/track')}><IconPackage />Track</Link>
+        <Link href="/profile" className={navCls('/profile')}><IconUser size={22} />Profile</Link>
       </nav>
     </>
   );
@@ -128,7 +211,9 @@ export function Footer() {
 
 export function ProductCard({ product }) {
   const { add } = useCart();
-  const [size, setSize] = useState(product.sizes.find((s) => s.ml === 5) || product.sizes[0]);
+  const [ml, setMl] = useState(5);
+  // Derive size from current product data so auto-refreshed prices show.
+  const size = product.sizes.find((s) => s.ml === ml) || product.sizes[0];
   const [added, setAdded] = useState(false);
   const soldOut = (product.stockMl ?? 0) < size.ml;
   return (
@@ -138,27 +223,158 @@ export function ProductCard({ product }) {
           sizes="(max-width:760px) 50vw, 260px" />
       </Link>
       <div className="body">
+        {product.badge && <span className="prod-badge">{product.badge}</span>}
         <div className="brand">{product.brand}</div>
         <Link href={`/product/${product.slug}`}><h3>{product.name}</h3></Link>
+        {product.ratingCount > 0 && (
+          <div className="card-rating"><Stars value={product.ratingAvg} /> {product.ratingAvg} ({product.ratingCount})</div>
+        )}
         <div className="sizes">
           {product.sizes.map((s) => (
-            <button key={s.ml} className={`size ${size.ml === s.ml ? 'on' : ''}`} onClick={() => setSize(s)}>{s.ml}ml</button>
+            <button key={s.ml} className={`size ${size.ml === s.ml ? 'on' : ''}`} onClick={() => setMl(s.ml)}>{s.ml}ml</button>
           ))}
         </div>
-        <div className="price">{taka(size.price)} <small>/ {size.ml}ml decant</small></div>
-        <button className="btn" disabled={soldOut} onClick={() => { add(product, size); setAdded(true); setTimeout(() => setAdded(false), 1400); }}>
-          {soldOut ? 'Sold Out' : added ? 'Added ✓' : 'Add to Cart'}
-        </button>
+        <div className="price">{taka(size.price)} <small>/ {size.ml}ml{product.categories?.includes('Atomizer') ? ' bottle' : ' decant'}</small></div>
+        {Array.isArray(product.colors) && product.colors.length > 0 ? (
+          // Colour products: no silent default — customer picks the colour
+          // on the product page so the right bottle gets packed.
+          soldOut
+            ? <button className="btn" disabled>Sold Out</button>
+            : <Link href={`/product/${product.slug}`} className="btn">Choose Colour</Link>
+        ) : (
+          <button className="btn" disabled={soldOut} onClick={() => { add(product, size); setAdded(true); setTimeout(() => setAdded(false), 1400); }}>
+            {soldOut ? 'Sold Out' : added ? <>Added <IconCheck size={14} /></> : 'Add to Cart'}
+          </button>
+        )}
       </div>
     </div>
   );
 }
 
+export function Stars({ value = 0, size = 15 }) {
+  const full = Math.round(value);
+  return (
+    <span className="stars" aria-label={`${value} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <span key={i} className={i <= full ? 'star on' : 'star'}><IconStar size={size} filled={i <= full} /></span>
+      ))}
+    </span>
+  );
+}
+
+// Whole-site auto-refresh for shop data (products/prices/stock/badges/
+// ratings/settings): shared cache across pages, poll every 25s while the
+// tab is visible, refresh immediately on focus/return. Background refresh
+// never blanks the page — existing data stays until new data arrives, so
+// scroll, search text and filters are preserved.
+let shopCache = null;
+let shopFetchedAt = 0;
+let shopInflight = null;
+const shopListeners = new Set();
+
+function fetchShop(force = false) {
+  if (shopInflight) return shopInflight;
+  if (!force && Date.now() - shopFetchedAt < 8000) return Promise.resolve(shopCache);
+  shopInflight = api('/api/shop')
+    .then((d) => {
+      shopCache = d;
+      shopFetchedAt = Date.now();
+      shopListeners.forEach((fn) => fn(d));
+      return d;
+    })
+    .finally(() => { shopInflight = null; });
+  return shopInflight;
+}
+
 export function useShop() {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(shopCache);
   const [error, setError] = useState('');
-  useEffect(() => {
-    api('/api/shop').then(setData).catch((e) => setError(e.message));
+  const load = useCallback(() => {
+    setError('');
+    fetchShop(true).then(setData).catch((e) => { if (!shopCache) setError(e.message); });
   }, []);
-  return { data, error };
+  useEffect(() => {
+    const onData = (d) => setData(d);
+    shopListeners.add(onData);
+    fetchShop().then((d) => { if (d) setData(d); })
+      .catch((e) => { if (!shopCache) setError(e.message); });
+    const tick = () => {
+      if (document.visibilityState === 'visible') fetchShop(true).catch(() => {});
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') tick(); };
+    const timer = setInterval(tick, 25000);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', tick);
+    return () => {
+      shopListeners.delete(onData);
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', tick);
+    };
+  }, []);
+  return { data, error, retry: load };
+}
+
+// Cart/checkout revalidation against fresh shop data: warn about price or
+// stock changes without touching cart contents or typed form fields.
+export function cartWarnings(items, products, settings) {
+  if (!products) return [];
+  const warnings = [];
+  for (const i of items) {
+    const p = products.find((x) => x.id === i.productId || x.slug === i.slug);
+    if (!p) { warnings.push(`${i.name} is no longer available in the shop.`); continue; }
+    const size = p.sizes.find((s) => s.ml === i.ml);
+    if (!size) { warnings.push(`${i.name} ${i.ml}ml size is no longer available.`); continue; }
+    const expected = size.price + (i.premiumBottle ? Math.max(0, Number(settings?.premiumBottleUpgrade ?? i.upgradePrice ?? 149) || 0) : 0);
+    if (expected !== i.price) {
+      warnings.push(`${i.name} ${i.ml}ml price changed: ${taka(i.price)} → ${taka(expected)}. Remove and re-add to use the new price.`);
+    }
+    if (i.premiumBottle && i.ml !== 10) {
+      warnings.push(`${i.name} — premium atomizer bottle is only available with 10ml. Remove and re-add.`);
+    }
+    if ((p.stockMl ?? 0) < i.ml * i.qty) {
+      warnings.push(`${i.name} ${i.ml}ml × ${i.qty} — only ${p.stockMl ?? 0}ml stock left.`);
+    }
+  }
+  return warnings;
+}
+
+// Colour is mandatory for colour products (atomizer): a cart line saved
+// before that rule (no colour) must choose one or be removed — never
+// silently default. Returns the offending cart items.
+export function missingColourItems(items, products) {
+  if (!products) return [];
+  return items.filter((i) => {
+    if (String(i.color || '').trim()) return false;
+    if (i.premiumBottle) return true; // premium bottle colour is mandatory
+    const p = products.find((x) => x.id === i.productId || x.slug === i.slug);
+    return p && Array.isArray(p.colors) && p.colors.some((c) => c?.name);
+  });
+}
+
+export function ShopError({ error, onRetry }) {
+  if (!error) return null;
+  return (
+    <div className="error" role="alert" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+      <span>{error}</span>
+      <button type="button" className="btn ghost" onClick={onRetry}>Retry</button>
+    </div>
+  );
+}
+
+export function SkeletonGrid({ count = 8 }) {
+  return (
+    <div className="grid" aria-hidden="true">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="card skeleton-card">
+          <div className="skeleton skeleton-img" />
+          <div className="body">
+            <div className="skeleton skeleton-line short" />
+            <div className="skeleton skeleton-line" />
+            <div className="skeleton skeleton-line short" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }

@@ -2,9 +2,26 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { all, findOne, insert, update, ensureSeed, getSettings } from '../../../lib/db';
 import { getSession, normPhone } from '../../../lib/auth';
+import { bundleFor } from '../../../lib/bundle';
+import { deliveryFor } from '../../../lib/delivery';
 
 export const dynamic = 'force-dynamic';
 const err = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
+
+// Order IDs look like SC-8K4P2Q (SC- + 6 random uppercase alphanumerics).
+// Older orders keep their previous codes; tracking matches the stored code
+// exactly, so both formats keep working.
+async function newOrderCode() {
+  const existing = new Set((await all('orders')).map((o) => o.code));
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  for (let attempt = 0; attempt < 50; attempt++) {
+    let suffix = '';
+    for (let i = 0; i < 6; i++) suffix += alphabet[crypto.randomInt(alphabet.length)];
+    const code = `SC-${suffix}`;
+    if (!existing.has(code)) return code;
+  }
+  throw new Error('Could not generate a unique order code');
+}
 
 export async function POST(req) {
   await ensureSeed();
@@ -22,6 +39,9 @@ export async function POST(req) {
   if (!name || !/^01\d{9}$/.test(phone) || !address) return err('Name, valid phone and address are required');
 
   const products = await all('products');
+  const shopSettings = await getSettings();
+  const upgradePrice = Math.max(0, Number(shopSettings.premiumBottleUpgrade ?? 149) || 0);
+  const atomizer = products.find((x) => x.categories?.includes('Atomizer') && x.active !== false);
   const lines = [];
   let subtotal = 0;
   for (const item of items) {
@@ -30,34 +50,99 @@ export async function POST(req) {
     const size = p.sizes.find((s) => s.ml === Number(item.ml));
     if (!size) return err(`Size unavailable for ${p.name}`);
     const qty = Math.max(1, Math.min(20, Number(item.qty) || 1));
-    if ((p.stockMl ?? 0) < size.ml * qty) return err(`${p.name} is out of stock for that size`);
-    lines.push({ productId: p.id, slug: p.slug, name: p.name, brand: p.brand, image: p.image, ml: size.ml, qty, price: size.price });
-    subtotal += size.price * qty;
+    // Colour products (atomizer): colour is MANDATORY (Sad 2026-12-16) —
+    // missing or invalid colour rejects the order, no silent default.
+    // Premium atomizer upgrade on a perfume (Sad 2026-12-16): 10ml only,
+    // colour mandatory from the atomizer's colours, price recomputed
+    // here from settings (client-sent price/upgrade never trusted).
+    const premium = !!item.premiumBottle;
+    const isAtomizer = !!p.categories?.includes('Atomizer');
+    let allowedColors = Array.isArray(p.colors) ? p.colors.filter((c) => c?.name) : [];
+    if (premium) {
+      if (isAtomizer) return err('Premium bottle upgrade is for perfumes, not the atomizer itself');
+      if (size.ml !== 10) return err(`Premium atomizer bottle is only available with 10ml — ${p.name} ${size.ml}ml cannot use it`);
+      if (!atomizer) return err('Premium atomizer bottle is currently unavailable');
+      allowedColors = Array.isArray(atomizer.colors) ? atomizer.colors.filter((c) => c?.name) : [];
+      if (!allowedColors.length) return err('Premium atomizer bottle is currently unavailable');
+    }
+    let color = null;
+    if (premium || allowedColors.length) {
+      const requested = String(item.color || '').trim();
+      color = requested
+        ? allowedColors.find((c) => c.name.toLowerCase() === requested.toLowerCase())
+        : null;
+      if (!color) return err(`Please choose a colour for ${p.name} — colour is mandatory`);
+    }
+    const linePrice = size.price + (premium ? upgradePrice : 0);
+    // Merge identical lines (same product/size/bottle/colour); different
+    // colours or bottle choices stay separate so the right bottle packs.
+    const existing = lines.find((l) => l.productId === p.id && l.ml === size.ml
+      && !!l.premiumBottle === premium && (l.color || '') === (color?.name || ''));
+    if (existing) existing.qty = Math.min(20, existing.qty + qty);
+    else {
+      lines.push({
+        productId: p.id, slug: p.slug, name: p.name, brand: p.brand,
+        image: color?.image || p.image, ml: size.ml, qty, price: linePrice,
+        ...(color ? { color: color.name } : {}),
+        ...(premium ? { premiumBottle: true, upgradePrice } : {}),
+      });
+    }
+    subtotal += linePrice * qty;
+  }
+  // Aggregate stock check per product (two colours of one atomizer draw
+  // from the same stock pool).
+  const mlByProduct = new Map();
+  for (const l of lines) {
+    mlByProduct.set(l.productId, (mlByProduct.get(l.productId) || 0) + l.ml * l.qty);
+    // Each premium upgrade also consumes one atomizer bottle from the
+    // atomizer product's stock pool (placeholder units-as-ml: 10 per
+    // bottle), checked + decremented with everything else below.
+    if (l.premiumBottle && atomizer) {
+      mlByProduct.set(atomizer.id, (mlByProduct.get(atomizer.id) || 0) + 10 * l.qty);
+    }
+  }
+  for (const [productId, ml] of mlByProduct) {
+    const p = products.find((x) => x.id === productId);
+    if ((p.stockMl ?? 0) < ml) return err(`${p.name} is out of stock for that size`);
   }
 
-  let discount = 0;
+  // Bundle deal recomputed server-side from the validated lines (never
+  // trust a client-sent discount). Coupon NEVER stacks with the bundle:
+  // whichever discount is bigger applies (tie → bundle).
+  const bundle = bundleFor(lines.map((l) => {
+    const p = products.find((x) => x.id === l.productId);
+    return { ...l, eligible: l.ml <= 5 && !p.categories?.includes('Atomizer') };
+  }));
+  let couponDiscount = 0;
   let couponCode = '';
   if (body.coupon) {
-    const coupon = await findOne('coupons', (c) => c.code === String(body.coupon).toUpperCase() && c.active !== false);
+    const coupon = await findOne('coupons', (c) => c.code === String(body.coupon).trim().toUpperCase() && c.active !== false);
     if (!coupon) return err('Invalid coupon code');
-    discount = Math.round((subtotal * coupon.percent) / 100);
+    couponDiscount = Math.round((subtotal * coupon.percent) / 100);
     couponCode = coupon.code;
   }
+  const bundleApplied = bundle.discount >= couponDiscount && bundle.discount > 0;
+  const discount = bundleApplied ? bundle.discount : couponDiscount;
+  const bundleDiscount = bundleApplied ? bundle.discount : 0;
+  const bundlePercent = bundleApplied ? bundle.percent : 0;
+  if (bundleApplied) couponCode = '';
 
   const settings = await getSettings();
-  const delivery = subtotal - discount >= settings.freeOver ? 0 : (zone === 'dhaka' ? settings.dhaka : settings.outside);
+  // Free delivery at/above settings.freeOver (৳1,500) on the discounted
+  // subtotal — recomputed here, client totals never trusted.
+  const delivery = deliveryFor(subtotal - discount, settings, zone).delivery;
   const total = subtotal - discount + delivery;
-  const code = 'NOIR-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+  const code = await newOrderCode();
 
   const order = await insert('orders', {
     code, userId: user.id, customer: { name, phone, address, zone, username: user.username },
-    items: lines, subtotal, discount, couponCode, delivery, total,
+    items: lines, subtotal, discount, couponCode, bundleDiscount, bundlePercent, delivery, total,
     payment: 'Cash on Delivery', status: 'placed', createdAt: Date.now(),
   });
 
-  for (const line of lines) {
-    const p = products.find((x) => x.id === line.productId);
-    await update('products', p.id, { stockMl: Math.max(0, (p.stockMl ?? 0) - line.ml * line.qty) });
+  for (const [productId, ml] of mlByProduct) {
+    const p = products.find((x) => x.id === productId);
+    await update('products', p.id, { stockMl: Math.max(0, (p.stockMl ?? 0) - ml) });
   }
   const cart = await findOne('carts', (c) => c.userId === user.id);
   if (cart) await update('carts', cart.id, { items: [], total: 0, updatedAt: Date.now() });

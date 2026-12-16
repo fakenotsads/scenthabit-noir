@@ -1,20 +1,32 @@
 'use client';
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ProductCard, useShop } from '../components';
+import { ProductCard, ShopError, SkeletonGrid, useShop } from '../components';
 
-const CATS = ['All', 'Best Sellers', 'New Arrivals', 'For Men', 'For Women', 'Unisex'];
+const CATS = ['All', 'Best Sellers', 'New Arrivals', 'For Men', 'For Women', 'Unisex', 'Atomizer'];
 
 function ShopInner() {
   const params = useSearchParams();
-  const { data, error } = useShop();
+  const { data, error, retry } = useShop();
   const [q, setQ] = useState('');
   const [brand, setBrand] = useState(params.get('brand') || 'All');
-  const [cat, setCat] = useState(params.get('cat') || 'All');
+  const [cat, setCat] = useState(CATS.includes(params.get('cat')) ? params.get('cat') : 'All');
   const [sort, setSort] = useState('featured');
   const [shown, setShown] = useState(24);
 
+  // Header/footer menu links (For Him / For Her / Unisex, brands) change the
+  // query string without remounting this page when already on /shop, so the
+  // filters must follow the URL — otherwise the menu appears to do nothing.
+  const paramCat = params.get('cat');
+  const paramBrand = params.get('brand');
+  useEffect(() => {
+    setCat(CATS.includes(paramCat) ? paramCat : 'All');
+    setBrand(paramBrand || 'All');
+    setShown(24);
+  }, [paramCat, paramBrand]);
+
   const products = data?.products || [];
+  const cats = data ? CATS.filter((c) => c === 'All' || products.some((p) => p.categories.includes(c))) : CATS;
   const brands = ['All', ...new Set(products.map((p) => p.brand))];
   const price5 = (p) => (p.sizes.find((s) => s.ml === 5) || p.sizes[0]).price;
 
@@ -32,8 +44,8 @@ function ShopInner() {
   return (
     <div className="wrap section">
       <h2>Shop</h2>
-      <p className="sub">All {products.length} original perfume decants — 3/5/10/15/30ml.</p>
-      {error && <div className="error">{error}</div>}
+      <p className="sub">All {products.length} products — original perfume decants 3/5/10/15/30ml, plus atomizer bottles.</p>
+      <ShopError error={error} onRetry={retry} />
       <div className="filters">
         <input placeholder="Search perfume or brand…" value={q} onChange={(e) => { setQ(e.target.value); setShown(24); }} />
         <select value={brand} onChange={(e) => setBrand(e.target.value)}>
@@ -47,12 +59,12 @@ function ShopInner() {
         </select>
       </div>
       <div className="chips">
-        {CATS.map((c) => (
+        {cats.map((c) => (
           <button key={c} className={`chip ${cat === c ? 'on' : ''}`} onClick={() => { setCat(c); setShown(24); }}>{c}</button>
         ))}
       </div>
-      {!data && !error && <p>Loading…</p>}
-      {data && list.length === 0 && <p>No perfumes match your search.</p>}
+      {!data && !error && <SkeletonGrid count={12} />}
+      {data && list.length === 0 && <p>No products match your search.</p>}
       <div className="grid">
         {list.slice(0, shown).map((p) => <ProductCard key={p.id} product={p} />)}
       </div>
@@ -66,5 +78,5 @@ function ShopInner() {
 }
 
 export default function Shop() {
-  return <Suspense fallback={<div className="wrap section">Loading…</div>}><ShopInner /></Suspense>;
+  return <Suspense fallback={<div className="wrap section"><h2>Shop</h2><SkeletonGrid count={12} /></div>}><ShopInner /></Suspense>;
 }

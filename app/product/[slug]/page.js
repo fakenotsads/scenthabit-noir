@@ -1,15 +1,17 @@
 import products from '../../../data/products.json';
+import { KEEP_FIVE_SLUGS, NEW_PRODUCTS, VULCAN_FEU, ATOMIZER_PRODUCT } from '../../../lib/db';
 import ProductClient from './ProductClient';
 
 const SITE_URL = 'https://scenthabit-noir.vercel.app';
-const find = (slug) => products.find((p) => p.slug === slug);
+const ALL = [...products.filter((p) => KEEP_FIVE_SLUGS.includes(p.slug)), ...NEW_PRODUCTS, VULCAN_FEU, ATOMIZER_PRODUCT];
+const find = (slug) => ALL.find((p) => p.slug === slug);
 const priceRange = (p) => {
   const prices = p.sizes.map((s) => s.price);
   return { low: Math.min(...prices), high: Math.max(...prices) };
 };
 
 export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
+  return ALL.map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }) {
@@ -17,16 +19,19 @@ export async function generateMetadata({ params }) {
   const p = find(slug);
   if (!p) return { title: 'Product not found' };
   const { low } = priceRange(p);
-  const title = `${p.name} Decant — from ৳${low}`;
-  const description = `${p.description} Original ${p.name} decant in 3/5/10/15/30ml from ৳${low}. Cash on Delivery anywhere in Bangladesh.`;
+  const isAtomizer = p.categories?.includes('Atomizer');
+  const title = isAtomizer ? `${p.name} 10ml — ৳${low}` : `${p.name} Decant — from ৳${low}`;
+  const description = isAtomizer
+    ? `${p.description} ৳${low}, Cash on Delivery anywhere in Bangladesh.`
+    : `${p.description} Original ${p.name} decant in ${p.sizes.map((s) => s.ml).join('/')}ml from ৳${low}. Cash on Delivery anywhere in Bangladesh.`;
   return {
     title,
     description,
     alternates: { canonical: `/product/${p.slug}` },
     openGraph: {
       type: 'website',
-      siteName: 'ScentHabit Noir',
-      title: `${title} | ScentHabit Noir`,
+      siteName: 'ScentHabit',
+      title: `${title} | ScentHabit`,
       description,
       url: `${SITE_URL}/product/${p.slug}`,
       images: [{ url: p.image, width: 800, height: 800, alt: p.name }],
@@ -41,10 +46,10 @@ export default async function ProductPage({ params }) {
   const jsonLd = p && {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: `${p.name} Decant`,
+    name: p.categories?.includes('Atomizer') ? p.name : `${p.name} Decant`,
     description: p.description,
-    image: `${SITE_URL}${p.image}`,
-    brand: { '@type': 'Brand', name: p.name.split(' ')[0] },
+    image: (p.images?.length ? p.images : [p.image]).map((src) => `${SITE_URL}${src}`),
+    brand: { '@type': 'Brand', name: p.brand || p.name.split(' ')[0] },
     offers: {
       '@type': 'AggregateOffer',
       priceCurrency: 'BDT',
