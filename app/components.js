@@ -86,10 +86,13 @@ export function Header() {
             <Link href="/shop?cat=Unisex">Unisex</Link>
             <Link href="/track">Track Order</Link>
           </nav>
-          <Link href={user ? '/profile' : '/login'} className="icon-btn" aria-label={user ? 'My profile' : 'Login'}>
+          {/* Mobile only (CSS): profile hidden from top header, cart moved
+              to the far left, logo centered. Laptop header unchanged.
+              Profile stays reachable via mobile bottom nav + footer. */}
+          <Link href={user ? '/profile' : '/login'} className="icon-btn header-profile" aria-label={user ? 'My profile' : 'Login'}>
             <IconUser /><span className="icon-label">{user ? (user.username || 'Profile') : 'Login'}</span>
           </Link>
-          <Link href="/cart" className="icon-btn" aria-label={`Cart${count ? `, ${count} items` : ''}`}>
+          <Link href="/cart" className="icon-btn header-cart" aria-label={`Cart${count ? `, ${count} items` : ''}`}>
             <IconCart /><span className="icon-label">Cart</span>{count > 0 && <span className="badge">{count}</span>}
           </Link>
         </div>
