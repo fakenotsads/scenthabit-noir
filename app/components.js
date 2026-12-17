@@ -118,6 +118,7 @@ export function Header() {
             <Link href="/shop">Shop</Link>
             <Link href="/shop?cat=For%20Men">For Him</Link>
             <Link href="/shop?cat=Unisex">Unisex</Link>
+            <Link href="/blog">Blog</Link>
             <Link href="/track">Track Order</Link>
           </nav>
           {/* Mobile only (CSS): profile hidden from top header, logo left,
@@ -166,6 +167,7 @@ export function Footer() {
             </div>
             <div>
               <h4>Help</h4>
+              <p><Link href="/blog">Blog</Link></p>
               <p><Link href="/track">Track Order</Link></p>
               <p><Link href="/profile">My Account</Link></p>
               <p>Cash on Delivery · Dhaka ৳70 · Outside ৳130</p>

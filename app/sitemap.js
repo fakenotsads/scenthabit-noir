@@ -1,5 +1,6 @@
 import products from '../data/products.json';
 import { KEEP_FIVE_SLUGS, NEW_PRODUCTS, VULCAN_FEU } from '../lib/db';
+import { ARTICLES } from '../lib/blog';
 
 const SITE_URL = 'https://scenthabit-noir.vercel.app';
 
@@ -14,5 +15,14 @@ export default function sitemap() {
     changeFrequency: 'weekly',
     priority: 0.8,
   }));
-  return [...staticPages, ...productPages];
+  const blogPages = [
+    { url: `${SITE_URL}/blog`, changeFrequency: 'weekly', priority: 0.7 },
+    ...ARTICLES.map((a) => ({
+      url: `${SITE_URL}/blog/${a.slug}`,
+      lastModified: a.date,
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    })),
+  ];
+  return [...staticPages, ...productPages, ...blogPages];
 }
