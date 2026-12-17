@@ -6,7 +6,7 @@ import { api, taka, useCart, useShop, cartWarnings, missingColourItems, itemLabe
 import { bundleFor } from '../../lib/bundle';
 import { deliveryForDistrict } from '../../lib/delivery';
 import { DISTRICTS } from '../../lib/districts';
-import { IconAlert, IconCheck, IconArrowLeft } from '../icons';
+import { IconAlert, IconCheck, IconArrowLeft, IconWhatsApp } from '../icons';
 
 export default function Checkout() {
   const { items, subtotal, clear, user } = useCart();
@@ -85,7 +85,11 @@ export default function Checkout() {
           <DiscountRows order={done} />
           <div className="row"><span>Delivery</span><span>{done.delivery === 0 ? 'FREE' : taka(done.delivery)}</span></div>
         </div>
-        <p className="sub" style={{ marginTop: 12 }}>Total {taka(done.total)} — Cash on Delivery. We will confirm soon.<br />
+        <div className="wa-note" role="status">
+          <IconWhatsApp size={24} />
+          <span>We will message you on WhatsApp to confirm your order.<small>Please keep WhatsApp active on your phone number.</small></span>
+        </div>
+        <p className="sub" style={{ marginTop: 12 }}>Total {taka(done.total)} — Cash on Delivery.<br />
           You can also see this order anytime in My Profile → My Orders.</p>
         <Link href={`/track?code=${encodeURIComponent(done.code)}`} className="btn">Track Order</Link>{' '}
         <Link href="/profile" className="btn ghost">My Orders</Link>
@@ -134,6 +138,10 @@ export default function Checkout() {
         <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <label>Phone number</label>
         <input required inputMode="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="01XXXXXXXXX" />
+        <div className="wa-note small" role="note">
+          <IconWhatsApp size={18} />
+          <span>We will message you on WhatsApp to confirm your order — please use a number with WhatsApp.</span>
+        </div>
         <label>District</label>
         <select required value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })}>
           <option value="">Select your district</option>

@@ -510,6 +510,10 @@ footer.site{padding-bottom:40px}
   .trust-in{gap:12px 26px;padding:16px 18px;line-height:1.5}
 }
 .deal-hint{color:#4ade80;font-size:13px;margin:10px 0 0;line-height:1.6}
+.wa-note{display:flex;align-items:center;gap:12px;background:#0d2b1d;border:2px solid var(--green);border-radius:var(--radius);padding:16px;margin:16px 0;text-align:left;font-size:16px;font-weight:800;line-height:1.5;color:#fff}
+.wa-note svg{flex:none;color:var(--green)}
+.wa-note small{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-top:2px}
+.wa-note.small{padding:12px 14px;margin:10px 0 4px;font-size:14.5px}
 .strike{text-decoration:line-through;color:var(--muted)}
 
 /* Bottle choice on perfume pages: standard vs premium atomizer upgrade */
