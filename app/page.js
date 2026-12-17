@@ -21,8 +21,7 @@ export default function Home() {
   const count = (cat) => products.filter((p) => p.categories.includes(cat)).length;
   const cheapest = products.length ? Math.min(...products.flatMap((p) => p.sizes.map((s) => s.price))) : 180;
   const brands = data ? [...new Set(products.map((p) => p.brand))] : BRANDS;
-  // Atomizer is a bottle, not a perfume: keep hero brand line + count honest.
-  const perfumeBrands = brands.filter((b) => b !== 'ScentHabit');
+  // Atomizer is a bottle, not a perfume: keep hero count honest.
   const perfumeCount = products.filter((p) => !p.categories.includes('Atomizer')).length;
   const categories = data
     ? CATEGORIES.filter((c) => count(c.cat) > 0)
@@ -38,7 +37,7 @@ export default function Home() {
             <div className="hero-eyebrow">SCENTHABIT · BANGLADESH</div>
             <h1>Original Perfumes,<br /><span>Decants from ৳{cheapest}</span></h1>
             <div className="hero-tagline">SMELL BETTER. LIVE BETTER.</div>
-            <p>{perfumeBrands.join(', ')} — hand-poured decants in 3/5/10/15/30ml. Cash on Delivery anywhere in Bangladesh.</p>
+            <p>Authentic fragrances from Armaf, Rasasi, Khadlaj, Lattafa &amp; more.<br />3–30ml hand-poured decants. Nationwide COD across Bangladesh.</p>
             <div className="hero-cta">
               <Link href="/shop" className="btn">Shop All Perfumes</Link>
               <a className="btn ghost" href="https://wa.me/8801610844204" target="_blank" rel="noreferrer">Order on WhatsApp</a>
