@@ -177,13 +177,25 @@ export default function ProductClient({ slug }) {
           <p style={{ color: 'var(--muted)', lineHeight: 1.7 }}>{shown.description}</p>
           <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 8 }}>{shown.categories.join(' · ')}</p>
           {isAtomizer && colourBlock}
-          <label>{isAtomizer ? 'Size' : 'Decant size'}</label>
-          <div className="sizes">
-            {shown.sizes.map((s) => (
-              <button key={s.ml} className={`size ${size.ml === s.ml ? 'on' : ''}`} style={{ padding: '9px 14px', fontSize: 14 }} onClick={() => { setMl(s.ml); if (s.ml !== 10) setBottle('standard'); }}>
-                {s.ml}ml — {taka(s.price)}
-              </button>
-            ))}
+          <label className="size-select-label">Select size</label>
+          <div className="size-list" role="radiogroup" aria-label="Select size">
+            {shown.sizes.map((s) => {
+              const inStock = !wasVisible && (shown.stockMl ?? 0) >= s.ml;
+              const sprays = { 3: '45+', 5: '75+', 10: '150+', 15: '225+', 30: '450+' }[s.ml];
+              return (
+                <button key={s.ml} type="button" role="radio" aria-checked={size.ml === s.ml}
+                  disabled={!inStock}
+                  className={`size-row ${size.ml === s.ml ? 'on' : ''} ${inStock ? '' : 'out'}`}
+                  onClick={() => { setMl(s.ml); if (s.ml !== 10) setBottle('standard'); }}>
+                  <span className="size-radio" aria-hidden="true" />
+                  <span className="size-row-main">
+                    <span className="size-row-title">{s.ml}ml{isAtomizer ? ' · Refillable bottle' : sprays ? ` · ~${sprays} Sprays` : ''}</span>
+                    <span className={`size-row-stock ${inStock ? 'in' : 'out'}`}>{inStock ? 'In Stock' : 'Stock Out'}</span>
+                  </span>
+                  <span className="size-row-price">{taka(s.price)}</span>
+                </button>
+              );
+            })}
           </div>
           {!isAtomizer && atomizerProduct && (
             <>
