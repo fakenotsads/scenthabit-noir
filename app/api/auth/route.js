@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { all, findOne, insert, update, ensureSeed } from '../../../lib/db';
 import { hashPassword, verifyPassword, normPhone, setSessionCookie, clearSessionCookie, getSession, publicUser } from '../../../lib/auth';
 import { findDistrict } from '../../../lib/districts';
+import { sendDiscordEmbed } from '../../../lib/discord';
 
 export const dynamic = 'force-dynamic';
 const err = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
@@ -40,6 +41,9 @@ export async function POST(req) {
       role: 'customer', passwordHash: hashPassword(password), createdAt: Date.now(),
     });
     await setSessionCookie({ uid: user.id, role: 'customer' }, body.remember !== false);
+    // Discord notification (no-op without DISCORD_WEBHOOK_URL; never
+    // throws, so it can never fail a registration).
+    await sendDiscordEmbed('account', user);
     return NextResponse.json({ user: publicUser(user) });
   }
 

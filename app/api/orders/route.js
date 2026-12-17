@@ -4,6 +4,7 @@ import { all, findOne, insert, update, ensureSeed, getSettings } from '../../../
 import { getSession, normPhone } from '../../../lib/auth';
 import { bundleFor } from '../../../lib/bundle';
 import { deliveryForDistrict } from '../../../lib/delivery';
+import { sendDiscordEmbed } from '../../../lib/discord';
 
 export const dynamic = 'force-dynamic';
 const err = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
@@ -147,6 +148,10 @@ export async function POST(req) {
   }
   const cart = await findOne('carts', (c) => c.userId === user.id);
   if (cart) await update('carts', cart.id, { items: [], total: 0, updatedAt: Date.now() });
+
+  // Discord notification (no-op without DISCORD_WEBHOOK_URL; never
+  // throws, so it can never fail a placed order).
+  await sendDiscordEmbed('order', order);
 
   return NextResponse.json({ order });
 }
