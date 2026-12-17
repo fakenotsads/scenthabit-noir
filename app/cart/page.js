@@ -171,7 +171,7 @@ export default function Cart() {
           <div className="panel cart-empty">
             <span className="cart-empty-icon"><IconCart size={44} /></span>
             <h3>Your cart is empty</h3>
-            <p className="sub">Original perfume decants from {taka(180)} — Cash on Delivery nationwide.</p>
+            <p className="sub">Original perfume decants from {taka(160)} — Cash on Delivery nationwide.</p>
             <Link href="/shop" className="btn">Shop Perfumes</Link>
           </div>
           {bestsellers.length > 0 && (
