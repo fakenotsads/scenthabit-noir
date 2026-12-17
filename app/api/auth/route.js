@@ -14,8 +14,11 @@ async function seedAdmin(identifier, password) {
   const idOk = normPhone(identifier) === adminPhone || String(identifier).toLowerCase() === 'admin';
   if (!idOk || password !== adminPass) return null;
   let admin = await findOne('users', (u) => u.role === 'admin');
-  const data = { name: 'Admin', username: 'admin', phone: adminPhone, role: 'admin', passwordHash: hashPassword(adminPass) };
-  admin = admin ? await update('users', admin.id, data) : await insert('users', { ...data, email: '', address: '', district: '', createdAt: Date.now() });
+  // Existing admin: sync login fields only, so profile edits (name,
+  // email, address, district) survive every login instead of being
+  // reset to defaults. Defaults are inserted only for a new admin.
+  const sync = { username: 'admin', phone: adminPhone, role: 'admin', passwordHash: hashPassword(adminPass) };
+  admin = admin ? await update('users', admin.id, sync) : await insert('users', { ...sync, name: 'Admin', email: '', address: '', district: '', createdAt: Date.now() });
   return admin;
 }
 
