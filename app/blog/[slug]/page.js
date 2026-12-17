@@ -25,13 +25,13 @@ export async function generateMetadata({ params }) {
       title: `${a.title} | ScentHabit`,
       description: a.description,
       publishedTime: a.date,
-      images: [{ url: `${SITE_URL}/og-image-v4.jpg`, width: 1200, height: 630, type: 'image/jpeg', alt: 'ScentHabit — Smell Better. Live Better.' }],
+      images: [{ url: `${SITE_URL}/og-image-v5.jpg`, width: 1200, height: 630, type: 'image/jpeg', alt: 'ScentHabit — Smell Better. Live Better.' }],
     },
     twitter: {
       card: 'summary_large_image',
       title: `${a.title} | ScentHabit`,
       description: a.description,
-      images: [`${SITE_URL}/og-image-v4.jpg`],
+      images: [`${SITE_URL}/og-image-v5.jpg`],
     },
   };
 }
@@ -71,7 +71,7 @@ export default async function ArticlePage({ params }) {
     '@type': 'Article',
     headline: a.title,
     description: a.description,
-    image: [`${SITE_URL}/og-image-v4.jpg`],
+    image: [`${SITE_URL}/og-image-v5.jpg`],
     datePublished: a.date,
     dateModified: a.date,
     author: { '@type': 'Organization', name: 'ScentHabit', url: SITE_URL },

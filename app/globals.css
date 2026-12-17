@@ -770,6 +770,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #ffffff;outline-offset
 .blog-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
 .blog-card-img{display:block;background:#fff}
 .blog-card-img img{width:100%;height:200px;object-fit:cover;display:block}
+.blog-card-img.banner{background:#06110d}
+.blog-card-img.banner img{height:auto;aspect-ratio:1200/630;object-fit:contain}
 .blog-card-body{padding:18px;display:flex;flex-direction:column;gap:10px;flex:1}
 .blog-card-body h2,.blog-card-body h3{font-size:19px;line-height:1.35;font-weight:800}
 .blog-card-body p{color:var(--muted);font-size:14.5px;line-height:1.65}

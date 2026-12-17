@@ -58,13 +58,13 @@ export const metadata = {
     title: 'ScentHabit — Smell Better. Live Better.',
     description:
       'Premium original perfume decants from ৳180 — 3/5/10/15/30ml, Cash on Delivery anywhere in Bangladesh. Smell better. Live better.',
-    images: [{ url: 'https://scenthabit-noir.vercel.app/og-image-v4.jpg', width: 1200, height: 630, type: 'image/jpeg', alt: 'ScentHabit — Smell Better. Live Better.' }],
+    images: [{ url: 'https://scenthabit-noir.vercel.app/og-image-v5.jpg', width: 1200, height: 630, type: 'image/jpeg', alt: 'ScentHabit — Smell Better. Live Better.' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'ScentHabit — Smell Better. Live Better.',
     description: 'Premium original perfume decants from ৳180. Cash on Delivery nationwide.',
-    images: ['https://scenthabit-noir.vercel.app/og-image-v4.jpg'],
+    images: ['https://scenthabit-noir.vercel.app/og-image-v5.jpg'],
   },
   robots: { index: true, follow: true },
 };

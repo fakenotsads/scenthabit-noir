@@ -11,13 +11,13 @@ export const metadata = {
     url: 'https://scenthabit-noir.vercel.app/blog',
     title: 'ScentHabit Blog — Smell Better. Live Better.',
     description: 'Honest perfume guides and comparisons. Original decants from ৳160, Cash on Delivery in Bangladesh.',
-    images: [{ url: 'https://scenthabit-noir.vercel.app/og-image-v4.jpg', width: 1200, height: 630, type: 'image/jpeg', alt: 'ScentHabit — Smell Better. Live Better.' }],
+    images: [{ url: 'https://scenthabit-noir.vercel.app/og-image-v5.jpg', width: 1200, height: 630, type: 'image/jpeg', alt: 'ScentHabit — Smell Better. Live Better.' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'ScentHabit Blog — Smell Better. Live Better.',
     description: 'Honest perfume guides and comparisons. Original decants from ৳160, Cash on Delivery in Bangladesh.',
-    images: ['https://scenthabit-noir.vercel.app/og-image-v4.jpg'],
+    images: ['https://scenthabit-noir.vercel.app/og-image-v5.jpg'],
   },
 };
 
@@ -34,7 +34,7 @@ export default function BlogPage() {
       <div className="blog-grid">
         {ARTICLES.map((a) => (
           <article key={a.slug} className="blog-card">
-            <Link href={`/blog/${a.slug}`} className="blog-card-img">
+            <Link href={`/blog/${a.slug}`} className={`blog-card-img${a.image.includes('og-image') ? ' banner' : ''}`}>
               <Image src={a.image} alt={a.shortTitle} width={640} height={400} sizes="(max-width:760px) 100vw, 360px" />
             </Link>
             <div className="blog-card-body">

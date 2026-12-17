@@ -7,13 +7,13 @@ export const metadata = {
     title: 'Shop — ScentHabit | Smell Better. Live Better.',
     description: '6 original perfume decants from ৳180. Cash on Delivery nationwide.',
     url: 'https://scenthabit-noir.vercel.app/shop',
-    images: [{ url: 'https://scenthabit-noir.vercel.app/og-image-v4.jpg', width: 1200, height: 630, type: 'image/jpeg', alt: 'ScentHabit — Smell Better. Live Better.' }],
+    images: [{ url: 'https://scenthabit-noir.vercel.app/og-image-v5.jpg', width: 1200, height: 630, type: 'image/jpeg', alt: 'ScentHabit — Smell Better. Live Better.' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Shop — ScentHabit | Smell Better. Live Better.',
     description: '6 original perfume decants from ৳180. Cash on Delivery nationwide.',
-    images: ['https://scenthabit-noir.vercel.app/og-image-v4.jpg'],
+    images: ['https://scenthabit-noir.vercel.app/og-image-v5.jpg'],
   },
 };
 
