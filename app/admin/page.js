@@ -239,7 +239,20 @@ export default function Admin() {
                     <tr key={o.id}>
                       <td data-label="Order"><b>{o.code}</b><br /><small>{new Date(o.createdAt).toLocaleString()}</small></td>
                       <td data-label="Customer">{o.customer.name}<br />{o.customer.phone}<br /><small>{o.customer.address}{o.customer.district ? `, ${o.customer.district}` : ''} ({o.customer.zone})</small></td>
-                      <td data-label="Items">{o.items.map((i, k) => <div key={k}>{itemLabel(i)} × {i.qty}</div>)}
+                      <td data-label="Items">
+                        <ul className="order-items">
+                          {o.items.map((i, k) => (
+                            <li key={k}>
+                              {i.comboChoices?.length
+                                ? <>Discovery Set — Choose Any 5 · {i.ml}ml × {i.qty}
+                                    <ul className="order-item-picks">
+                                      {i.comboChoices.map((c, j) => <li key={j}>{brandTitle(c.brand, c.name)} — {i.ml}ml</li>)}
+                                    </ul>
+                                  </>
+                                : <>{brandTitle(i.brand, i.name)} — {i.ml}ml × {i.qty}{i.color ? ` · Colour: ${i.color}` : ''}{i.premiumBottle ? ` · Premium Atomizer Bottle (+${taka(i.upgradePrice ?? 149)})` : ''}</>}
+                            </li>
+                          ))}
+                        </ul>
                         {o.bundleDiscount > 0 && <div style={{ color: '#6fce8b' }}>Bundle deal −{taka(o.bundleDiscount)}</div>}
                         {o.couponCode && o.discount > 0 && <div style={{ color: '#6fce8b' }}>Coupon {o.couponCode} −{taka(o.discount)}</div>}
                       </td>
@@ -256,7 +269,7 @@ export default function Admin() {
                         )}
                       </td>
                       <td data-label="Contact / Invoice">
-                        <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <span className="order-actions">
                           <a className="btn whatsapp-btn" href={orderWhatsAppLink(o)} target="_blank" rel="noreferrer"
                             aria-label={`Message ${o.customer.name} on WhatsApp about order ${o.code}`}>
                             <IconWhatsApp size={16} /> Message on WhatsApp
@@ -819,7 +832,11 @@ export default function Admin() {
                 <thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead>
                 <tbody>
                   {invoice.items.map((i, k) => (
-                    <tr key={k}><td>{itemLabel(i)}</td><td>{i.qty}</td><td>{taka(i.price * i.qty)}</td></tr>
+                    <tr key={k}><td>{i.comboChoices?.length
+                      ? <>Discovery Set — Choose Any 5 · {i.ml}ml
+                          <ul className="order-item-picks">{i.comboChoices.map((c, j) => <li key={j}>{brandTitle(c.brand, c.name)} — {i.ml}ml</li>)}</ul>
+                        </>
+                      : itemLabel(i)}</td><td>{i.qty}</td><td>{taka(i.price * i.qty)}</td></tr>
                   ))}
                   <tr><td>Subtotal</td><td></td><td>{taka(invoice.subtotal)}</td></tr>
                   {invoice.bundleDiscount > 0 && <tr><td>Bundle deal ({invoice.bundlePercent}% off small decants)</td><td></td><td>−{taka(invoice.bundleDiscount)}</td></tr>}
