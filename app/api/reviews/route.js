@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { all, findOne, insert, update, ensureSeed } from '../../../lib/db';
 import { getSession } from '../../../lib/auth';
+import { sendDiscordEmbed } from '../../../lib/discord';
 
 export const dynamic = 'force-dynamic';
 const err = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
@@ -92,5 +93,10 @@ export async function POST(req) {
   const review = existing
     ? await update('reviews', existing.id, data)
     : await insert('reviews', { ...data, hidden: false, createdAt: Date.now() });
+  // Discord notification for NEW reviews only (edits stay silent; own
+  // webhook with fallback; never throws / never fails the review).
+  if (!existing) {
+    await sendDiscordEmbed('review', { ...review, customerName: user.name || review.name });
+  }
   return NextResponse.json({ review: pub(review) });
 }

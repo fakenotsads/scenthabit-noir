@@ -142,16 +142,26 @@ export async function POST(req) {
     payment: 'Cash on Delivery', status: 'placed', createdAt: Date.now(),
   });
 
+  const lowStock = [];
   for (const [productId, ml] of mlByProduct) {
     const p = products.find((x) => x.id === productId);
-    await update('products', p.id, { stockMl: Math.max(0, (p.stockMl ?? 0) - ml) });
+    const before = p.stockMl ?? 0;
+    const remaining = Math.max(0, before - ml);
+    await update('products', p.id, { stockMl: remaining });
+    // Low-stock alert at <=30ml, but only when this order crosses the
+    // threshold (or empties the product) so repeat orders while already
+    // low don't spam the channel.
+    if (remaining <= 30 && (before > 30 || remaining === 0)) {
+      lowStock.push({ brand: p.brand, name: p.name, slug: p.slug, stockMl: remaining, orderCode: code });
+    }
   }
   const cart = await findOne('carts', (c) => c.userId === user.id);
-  if (cart) await update('carts', cart.id, { items: [], total: 0, updatedAt: Date.now() });
+  if (cart) await update('carts', cart.id, { items: [], total: 0, updatedAt: Date.now(), discordNotifiedAt: 0 });
 
-  // Discord notification (no-op without DISCORD_WEBHOOK_URL; never
-  // throws, so it can never fail a placed order).
+  // Discord notifications (own webhooks per event, fallback to the
+  // main one; never throw, so they can never fail a placed order).
   await sendDiscordEmbed('order', order);
+  for (const alert of lowStock) await sendDiscordEmbed('stock', alert);
 
   return NextResponse.json({ order });
 }

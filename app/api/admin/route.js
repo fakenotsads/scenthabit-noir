@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { all, findOne, insert, update, remove, ensureSeed, getSettings, getProfitConfig } from '../../../lib/db';
 import { orderProfit, PROFIT_SIZES } from '../../../lib/profit';
 import { getSession } from '../../../lib/auth';
+import { sendDiscordEmbed } from '../../../lib/discord';
 
 export const dynamic = 'force-dynamic';
 const err = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
@@ -92,7 +93,14 @@ export async function POST(req) {
     if (!order) return err('Order not found', 404);
     // Cancelled is final: status is closed and cannot be reverted.
     if (order.status === 'cancelled') return err('This order is cancelled — its status is closed and cannot be reverted');
+    const oldStatus = order.status;
     const updated = await update('orders', order.id, { status: body.status, statusAt: Date.now() });
+    // Discord status notification (own webhook, fallback to the main
+    // one; never throws, so it can never fail a status change). Only
+    // when the status actually changed.
+    if (oldStatus !== body.status) {
+      await sendDiscordEmbed('status', { order: updated, oldStatus, newStatus: body.status, statusAt: updated.statusAt });
+    }
     return NextResponse.json({ order: updated });
   }
 
