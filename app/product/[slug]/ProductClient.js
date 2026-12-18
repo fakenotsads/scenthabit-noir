@@ -19,6 +19,7 @@ export default function ProductClient({ slug }) {
   const colourRef = useRef(null);
   const touchX = useRef(null);
   const [reviews, setReviews] = useState(null);
+  const [comboPicks, setComboPicks] = useState([]); // Discovery Set: chosen perfume slugs
   const seenRef = useRef(null);
   const product = data?.products.find((p) => p.slug === slug);
   if (product) seenRef.current = product;
@@ -43,7 +44,10 @@ export default function ProductClient({ slug }) {
       window.removeEventListener('focus', tick);
     };
   }, [slug, ratingCount]);
-  useEffect(() => { setImgIdx(0); setColorName(''); setColorError(false); setBottle('standard'); }, [slug]);
+  useEffect(() => {
+    setImgIdx(0); setColorName(''); setColorError(false); setBottle('standard'); setComboPicks([]);
+    if (slug === 'discovery-set') setMl(3); // combo starts at the 5 x 3ml set
+  }, [slug]);
   const size = shown?.sizes.find((s) => s.ml === ml) || shown?.sizes[0];
   const gallery = shown
     ? (Array.isArray(shown.images) && shown.images.length ? shown.images : [shown.image].filter(Boolean))
@@ -131,6 +135,109 @@ export default function ProductClient({ slug }) {
       )}
     </div>
   );
+  // Discovery Set combo: choose any 5 perfumes, one set size (3ml/5ml
+  // each), fixed set price. Picks ride on the cart line and are
+  // re-validated in the order API.
+  if (shown.combo) {
+    const choices = (data?.products || []).filter((p) => !p.combo && !p.categories?.includes('Atomizer'));
+    const picked = choices.filter((p) => comboPicks.includes(p.slug));
+    const separateValue = picked.reduce((sum, p) => sum + (p.sizes.find((s) => s.ml === size.ml)?.price || 0), 0);
+    const togglePick = (p) => setComboPicks((cur) => (cur.includes(p.slug)
+      ? cur.filter((s) => s !== p.slug)
+      : cur.length >= 5 ? cur : [...cur, p.slug]));
+    const comboReady = comboPicks.length === 5 && !soldOut;
+    const addCombo = () => {
+      if (!comboReady) return;
+      add(shown, size, null, { comboChoices: picked });
+      router.push('/cart');
+    };
+    const comboWa = encodeURIComponent(
+      `Assalamu alaikum, I want to order the Discovery Set (5 x ${size.ml}ml, ${taka(size.price)}): ${picked.map((p) => p.name).join(', ')}`);
+    return (
+      <div className="wrap section fade-in">
+        <p className="sub"><Link href="/shop"><IconArrowLeft size={13} /> Shop</Link> / Combo Deal</p>
+        <div className="product-layout">
+          <div className="product-img">
+            <Image src={shown.image} alt={shown.name} width={720} height={720} priority sizes="(max-width:760px) 100vw, 540px" />
+          </div>
+          <div>
+            <div className="brand">ScentHabit · Combo Deal</div>
+            <h2 className="product-title">Discovery Set — Choose Any 5</h2>
+            <p style={{ color: 'var(--muted)', lineHeight: 1.7 }}>{shown.description}</p>
+            <label className="size-select-label">Set size</label>
+            <div className="size-list" role="radiogroup" aria-label="Select set size">
+              {shown.sizes.map((s) => (
+                <button key={s.ml} type="button" role="radio" aria-checked={size.ml === s.ml}
+                  className={`size-row ${size.ml === s.ml ? 'on' : ''}`}
+                  onClick={() => setMl(s.ml)}>
+                  <span className="size-radio" aria-hidden="true" />
+                  <span className="size-row-main">
+                    <span className="size-row-title">5 × {s.ml}ml decants</span>
+                    <span className="size-row-stock in">Choose any 5 perfumes below</span>
+                  </span>
+                  <span className="size-row-price">{taka(s.price)}</span>
+                </button>
+              ))}
+            </div>
+            <label className="size-select-label">
+              Choose your 5 perfumes — <span className="combo-counter">{comboPicks.length}/5 selected</span>
+            </label>
+            <div className="combo-grid" role="group" aria-label="Choose 5 perfumes">
+              {choices.map((p) => {
+                const on = comboPicks.includes(p.slug);
+                const pPrice = p.sizes.find((s) => s.ml === size.ml)?.price;
+                const out = (p.stockMl ?? 0) < size.ml;
+                return (
+                  <button key={p.id} type="button" aria-pressed={on} disabled={out}
+                    className={`combo-tile ${on ? 'on' : ''}`} onClick={() => togglePick(p)}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.image} alt="" loading="lazy" />
+                    <span className="combo-tile-brand">{p.brand}</span>
+                    <span className="combo-tile-name">{p.name}</span>
+                    <span className="combo-tile-price">{pPrice ? `${size.ml}ml ${taka(pPrice)}` : ''}</span>
+                    <span className="combo-tile-state">{out ? 'Stock Out' : on ? 'Selected ✓' : 'Tap to add'}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {picked.length > 0 && (
+              <p className="combo-choices">
+                Your set: <b style={{ color: 'var(--text)' }}>{picked.map((p) => p.name).join(' · ')}</b>
+                {comboPicks.length === 5 && separateValue > size.price && (
+                  <> — separate value {taka(separateValue)}, <b style={{ color: '#7ee2a8' }}>you save {taka(separateValue - size.price)}</b></>
+                )}
+              </p>
+            )}
+            <div className="price" style={{ fontSize: 26, margin: '14px 0' }}>
+              {taka(size.price)} <small>/ set of 5 × {size.ml}ml</small>
+            </div>
+            <p style={{ color: '#6fce8b', fontSize: 14, marginBottom: 16 }}>
+              In stock · Cash on Delivery · Delivery: Dhaka ৳70 / Outside Dhaka ৳130
+            </p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button className="btn" disabled={!comboReady} onClick={addCombo}>
+                {comboPicks.length === 5 ? 'Add Set to Cart' : `Choose ${5 - comboPicks.length} more`}
+              </button>
+              {comboPicks.length === 5 ? (
+                <a className="btn ghost" href={`https://wa.me/8801610844204?text=${comboWa}`} target="_blank" rel="noreferrer">Order on WhatsApp</a>
+              ) : (
+                <button type="button" className="btn ghost" disabled>Order on WhatsApp</button>
+              )}
+            </div>
+            <div className="trust-row" style={{ marginTop: 22 }}>
+              <span><IconShield /> 100% Original</span><span><IconPackage size={16} /> Sealed atomizers</span><span><IconCash /> COD nationwide</span>
+            </div>
+          </div>
+        </div>
+        <div className="sticky-atc">
+          <span className="sticky-atc-price">{taka(size.price)} <small>/ 5 × {size.ml}ml · {comboPicks.length}/5 chosen</small></span>
+          <button className="btn" disabled={!comboReady} onClick={addCombo}>
+            {comboPicks.length === 5 ? <><IconCart size={17} /> Add Set to Cart</> : `Choose ${5 - comboPicks.length} more`}
+          </button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="wrap section fade-in">
       <p className="sub"><Link href="/shop"><IconArrowLeft size={13} /> Shop</Link> / {shown.brand}</p>

@@ -21,8 +21,11 @@ export default function Home() {
   const count = (cat) => products.filter((p) => p.categories.includes(cat)).length;
   const cheapest = products.length ? Math.min(...products.flatMap((p) => p.sizes.map((s) => s.price))) : 180;
   const brands = data ? [...new Set(products.map((p) => p.brand))] : BRANDS;
-  // Atomizer is a bottle, not a perfume: keep hero count honest.
-  const perfumeCount = products.filter((p) => !p.categories.includes('Atomizer')).length;
+  // Atomizer is a bottle and the Discovery Set is a combo, not single
+  // perfumes: keep hero count honest.
+  const perfumeCount = products.filter((p) => !p.categories.includes('Atomizer') && !p.categories.includes('Combo')).length;
+  const combo = products.find((p) => p.combo);
+  const comboPerfumes = products.filter((p) => !p.categories.includes('Atomizer') && !p.categories.includes('Combo'));
   const categories = data
     ? CATEGORIES.filter((c) => count(c.cat) > 0)
     : CATEGORIES.filter((c) => c.cat !== 'For Women');
@@ -65,6 +68,28 @@ export default function Home() {
       </div>
       <div className="wrap">
         <ShopError error={error} onRetry={retry} />
+        {combo && (
+          <section className="section fade-in" style={{ paddingBottom: 8 }}>
+            <div className="combo-section">
+              <div className="brand">Combo Deal</div>
+              <h2>Discovery Set — Choose Any 5</h2>
+              <p className="sub" style={{ marginBottom: 0 }}>
+                Pick any 5 original perfumes and try them all. Hand-poured decants, sealed atomizers, Cash on Delivery.
+              </p>
+              <div className="combo-thumbs" aria-hidden="true">
+                {comboPerfumes.slice(0, 5).map((p) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={p.id} src={p.image} alt="" loading="lazy" />
+                ))}
+              </div>
+              <div className="combo-prices">
+                <span className="combo-price-pill">5 × 3ml — ৳849</span>
+                <span className="combo-price-pill">5 × 5ml — ৳1,249</span>
+                <Link href="/product/discovery-set" className="btn">Build Your Set</Link>
+              </div>
+            </div>
+          </section>
+        )}
         <section className="section fade-in">
           <h2>Shop by Category</h2>
           <p className="sub">Find your signature scent.</p>

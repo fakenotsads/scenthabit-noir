@@ -5,6 +5,7 @@ import { getSession, normPhone } from '../../../lib/auth';
 import { bundleFor } from '../../../lib/bundle';
 import { deliveryForDistrict } from '../../../lib/delivery';
 import { sendDiscordEmbed } from '../../../lib/discord';
+import { COMBO_SIZES, COMBO_SLUG, isComboSlug, validateComboChoices } from '../../../lib/combo';
 
 export const dynamic = 'force-dynamic';
 const err = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
@@ -50,6 +51,33 @@ export async function POST(req) {
   const lines = [];
   let subtotal = 0;
   for (const item of items) {
+    // Discovery Set combo: virtual product, fixed set price, exactly 5
+    // distinct live perfumes chosen by the customer. Choices and price
+    // are recomputed/validated here; each chosen perfume's stock is
+    // decremented below via mlByProduct.
+    if (isComboSlug(item.slug) || item.productId === COMBO_SLUG) {
+      const size = COMBO_SIZES.find((s) => s.ml === Number(item.ml));
+      if (!size) return err('Discovery Set size unavailable');
+      const qty = Math.max(1, Math.min(20, Number(item.qty) || 1));
+      const slugs = (Array.isArray(item.comboChoices) ? item.comboChoices : [])
+        .map((c) => (typeof c === 'string' ? c : c?.slug));
+      const { chosen, error } = validateComboChoices(products, slugs, size.ml);
+      if (error) return err(error);
+      const choiceKey = chosen.map((c) => c.slug).sort().join('+');
+      const existingCombo = lines.find((l) => l.slug === COMBO_SLUG && l.ml === size.ml
+        && l.comboChoices.map((c) => c.slug).sort().join('+') === choiceKey);
+      if (existingCombo) existingCombo.qty = Math.min(20, existingCombo.qty + qty);
+      else {
+        lines.push({
+          productId: COMBO_SLUG, slug: COMBO_SLUG,
+          name: 'Discovery Set — Choose Any 5', brand: 'ScentHabit',
+          image: '/og-image-v5.jpg', ml: size.ml, qty, price: size.price,
+          comboChoices: chosen.map((c) => ({ slug: c.slug, name: c.name, brand: c.brand })),
+        });
+      }
+      subtotal += size.price * qty;
+      continue;
+    }
     const p = products.find((x) => x.id === item.productId || x.slug === item.slug);
     if (!p || p.active === false) return err('A product in your cart is unavailable');
     const size = p.sizes.find((s) => s.ml === Number(item.ml));
@@ -98,7 +126,15 @@ export async function POST(req) {
   // from the same stock pool).
   const mlByProduct = new Map();
   for (const l of lines) {
-    mlByProduct.set(l.productId, (mlByProduct.get(l.productId) || 0) + l.ml * l.qty);
+    if (l.comboChoices?.length) {
+      // Each chosen perfume gives one decant of the set size per set.
+      for (const c of l.comboChoices) {
+        const cp = products.find((x) => x.slug === c.slug);
+        if (cp) mlByProduct.set(cp.id, (mlByProduct.get(cp.id) || 0) + l.ml * l.qty);
+      }
+    } else {
+      mlByProduct.set(l.productId, (mlByProduct.get(l.productId) || 0) + l.ml * l.qty);
+    }
     // Each premium upgrade also consumes one atomizer bottle from the
     // atomizer product's stock pool (placeholder units-as-ml: 10 per
     // bottle), checked + decremented with everything else below.
@@ -116,7 +152,7 @@ export async function POST(req) {
   // whichever discount is bigger applies (tie → bundle).
   const bundle = bundleFor(lines.map((l) => {
     const p = products.find((x) => x.id === l.productId);
-    return { ...l, eligible: l.ml <= 5 && !p.categories?.includes('Atomizer') };
+    return { ...l, eligible: l.ml <= 5 && !l.comboChoices?.length && !p?.categories?.includes('Atomizer') };
   }));
   let couponDiscount = 0;
   let couponCode = '';

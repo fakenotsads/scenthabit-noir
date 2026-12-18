@@ -1,9 +1,21 @@
 import products from '../../../data/products.json';
 import { KEEP_FIVE_SLUGS, NEW_PRODUCTS, VULCAN_FEU, ATOMIZER_PRODUCT } from '../../../lib/db';
+import { COMBO_SLUG, COMBO_SIZES } from '../../../lib/combo';
 import ProductClient from './ProductClient';
 
 const SITE_URL = 'https://scenthabit-noir.vercel.app';
-const ALL = [...products.filter((p) => KEEP_FIVE_SLUGS.includes(p.slug)), ...NEW_PRODUCTS, VULCAN_FEU, ATOMIZER_PRODUCT];
+// Discovery Set combo is virtual (lib/combo.js); listed here only so its
+// page + share meta exist like a normal product.
+const COMBO_PAGE = {
+  slug: COMBO_SLUG,
+  name: 'Discovery Set — Choose Any 5',
+  brand: 'ScentHabit',
+  categories: ['ScentHabit', 'Combo'],
+  description: 'Choose any 5 original perfumes as hand-poured 3ml or 5ml decants in sealed atomizers.',
+  image: '/og-image-v5.jpg',
+  sizes: COMBO_SIZES,
+};
+const ALL = [...products.filter((p) => KEEP_FIVE_SLUGS.includes(p.slug)), ...NEW_PRODUCTS, VULCAN_FEU, ATOMIZER_PRODUCT, COMBO_PAGE];
 const find = (slug) => ALL.find((p) => p.slug === slug);
 const priceRange = (p) => {
   const prices = p.sizes.map((s) => s.price);
@@ -20,10 +32,15 @@ export async function generateMetadata({ params }) {
   if (!p) return { title: 'Product not found' };
   const { low } = priceRange(p);
   const isAtomizer = p.categories?.includes('Atomizer');
-  const title = isAtomizer ? `${p.name} 10ml — ৳${low}` : `${p.name} Decant — from ৳${low}`;
-  const description = isAtomizer
-    ? `${p.description} ৳${low}, Cash on Delivery anywhere in Bangladesh.`
-    : `${p.description} Original ${p.name} decant in ${p.sizes.map((s) => s.ml).join('/')}ml from ৳${low}. Cash on Delivery anywhere in Bangladesh.`;
+  const isCombo = p.categories?.includes('Combo');
+  const title = isCombo
+    ? `Discovery Set — Choose Any 5 Perfumes from ৳${low}`
+    : isAtomizer ? `${p.name} 10ml — ৳${low}` : `${p.name} Decant — from ৳${low}`;
+  const description = isCombo
+    ? `${p.description} 5 x 3ml ৳849 or 5 x 5ml ৳1,249, Cash on Delivery anywhere in Bangladesh.`
+    : isAtomizer
+      ? `${p.description} ৳${low}, Cash on Delivery anywhere in Bangladesh.`
+      : `${p.description} Original ${p.name} decant in ${p.sizes.map((s) => s.ml).join('/')}ml from ৳${low}. Cash on Delivery anywhere in Bangladesh.`;
   return {
     title,
     description,

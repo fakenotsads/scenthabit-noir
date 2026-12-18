@@ -9,9 +9,11 @@ export const taka = (n) => '৳' + Number(n || 0).toLocaleString('en-IN');
 // Cart/order line label; colour only when the item has one (atomizer),
 // so old orders and perfumes render exactly as before. Premium-bottle
 // perfume lines name the bottle + colour + upgrade charge.
-export const itemLabel = (i) => (i.premiumBottle
-  ? `${i.name} ${i.ml}ml · Premium Atomizer Bottle — Colour: ${i.color || '?'} (+${taka(i.upgradePrice ?? 149)})`
-  : `${i.name} ${i.ml}ml${i.color ? ` · ${i.color}` : ''}`);
+export const itemLabel = (i) => (i.comboChoices?.length
+  ? `Discovery Set — 5 × ${i.ml}ml: ${i.comboChoices.map((c) => c.name).join(', ')}`
+  : i.premiumBottle
+    ? `${i.name} ${i.ml}ml · Premium Atomizer Bottle — Colour: ${i.color || '?'} (+${taka(i.upgradePrice ?? 149)})`
+    : `${i.name} ${i.ml}ml${i.color ? ` · ${i.color}` : ''}`);
 
 // Discount rows for an order (bundle deal and coupon never stack, so at
 // most one of these shows; old orders simply have neither).
@@ -85,7 +87,14 @@ export function CartProvider({ children }) {
     const colorName = color?.name || '';
     const premium = !!opts.premiumBottle;
     const upgradePrice = premium ? Math.max(0, Number(opts.upgradePrice) || 0) : 0;
-    const key = `${product.id}-${size.ml}${premium ? '-premium' : ''}${colorName ? `-${colorName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : ''}`;
+    // Discovery Set: the 5 chosen perfumes ride on the line; a different
+    // selection is a different line so Sad packs the right five.
+    const comboChoices = Array.isArray(opts.comboChoices) && opts.comboChoices.length
+      ? opts.comboChoices.map((c) => ({ slug: c.slug, name: c.name, brand: c.brand }))
+      : null;
+    const comboKey = comboChoices
+      ? `-${comboChoices.map((c) => c.slug).sort().join('+')}` : '';
+    const key = `${product.id}-${size.ml}${premium ? '-premium' : ''}${colorName ? `-${colorName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : ''}${comboKey}`;
     const found = items.find((i) => i.key === key);
     const next = found
       ? items.map((i) => (i.key === key ? { ...i, qty: i.qty + 1 } : i))
@@ -94,6 +103,7 @@ export function CartProvider({ children }) {
         image: color?.image || product.image, ml: size.ml, price: size.price + upgradePrice, qty: 1,
         ...(colorName ? { color: colorName } : {}),
         ...(premium ? { premiumBottle: true, upgradePrice } : {}),
+        ...(comboChoices ? { comboChoices } : {}),
       }];
     save(next);
   };
@@ -216,8 +226,13 @@ export function ProductCard({ product }) {
             <button key={s.ml} className={`size ${size.ml === s.ml ? 'on' : ''}`} onClick={() => setMl(s.ml)}>{s.ml}ml</button>
           ))}
         </div>
-        <div className="price">{taka(size.price)} <small>/ {size.ml}ml{product.categories?.includes('Atomizer') ? ' bottle' : ' decant'}</small></div>
-        {Array.isArray(product.colors) && product.colors.length > 0 ? (
+        <div className="price">{taka(size.price)} <small>{product.combo ? `/ set of 5 × ${size.ml}ml` : `/ ${size.ml}ml${product.categories?.includes('Atomizer') ? ' bottle' : ' decant'}`}</small></div>
+        {product.combo ? (
+          // Combo: customer must pick their 5 perfumes on the product page.
+          soldOut
+            ? <button className="btn" disabled>Sold Out</button>
+            : <Link href={`/product/${product.slug}`} className="btn">Choose Your 5</Link>
+        ) : Array.isArray(product.colors) && product.colors.length > 0 ? (
           // Colour products: no silent default — customer picks the colour
           // on the product page so the right bottle gets packed.
           soldOut
@@ -314,7 +329,13 @@ export function cartWarnings(items, products, settings) {
     if (i.premiumBottle && i.ml !== 10) {
       warnings.push(`${i.name} — premium atomizer bottle is only available with 10ml. Remove and re-add.`);
     }
-    if ((p.stockMl ?? 0) < i.ml * i.qty) {
+    if (i.comboChoices?.length) {
+      for (const c of i.comboChoices) {
+        const cp = products.find((x) => x.slug === c.slug);
+        if (!cp) warnings.push(`${c.name} in your Discovery Set is no longer available — remove the set and choose again.`);
+        else if ((cp.stockMl ?? 0) < i.ml * i.qty) warnings.push(`${c.name} in your Discovery Set — only ${cp.stockMl ?? 0}ml stock left.`);
+      }
+    } else if ((p.stockMl ?? 0) < i.ml * i.qty) {
       warnings.push(`${i.name} ${i.ml}ml × ${i.qty} — only ${p.stockMl ?? 0}ml stock left.`);
     }
   }

@@ -3,9 +3,33 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, taka, useCart, Stars, itemLabel } from '../components';
 import { sizeProfit, PROFIT_SIZES } from '../../lib/profit';
-import { IconBell, IconChart, IconLock, IconAlert, IconRefresh, IconArrowLeft, IconExternal } from '../icons';
+import { IconBell, IconChart, IconLock, IconAlert, IconRefresh, IconArrowLeft, IconExternal, IconWhatsApp } from '../icons';
 
 const STATUSES = ['placed', 'confirmed', 'dispatched', 'delivered', 'cancelled'];
+
+// "Message on WhatsApp" for an order (Sad picked 2026-12-18): opens the
+// customer's WhatsApp with the confirm message already written — order
+// code, items, total, COD — Sad just taps send. wa.me needs the number
+// in international format without '+' (880 + 01XXXXXXXXX).
+const waPhone = (phone) => {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.startsWith('880')) return digits;
+  if (digits.startsWith('0')) return `88${digits}`;
+  return digits;
+};
+const orderWhatsAppLink = (o) => {
+  const items = (o.items || [])
+    .map((i) => `- ${itemLabel(i)} x ${i.qty} — ${taka(i.price * i.qty)}`)
+    .join('\n');
+  const text = [
+    `Assalamu alaikum ${o.customer?.name || ''}, this is ScentHabit. We are messaging to confirm your order ${o.code}:`,
+    items,
+    `Total: ${taka(o.total)} (Cash on Delivery, delivery included)`,
+    `Address: ${o.customer?.address || ''}${o.customer?.district ? `, ${o.customer.district}` : ''}`,
+    'Please confirm everything is correct, and we will dispatch your order. Thank you!',
+  ].filter(Boolean).join('\n');
+  return `https://wa.me/${waPhone(o.customer?.phone)}?text=${encodeURIComponent(text)}`;
+};
 
 export default function Admin() {
   const { user, setUser } = useCart();
@@ -194,8 +218,8 @@ export default function Admin() {
 
           {tab === 'orders' && (
             <div className="table-scroll panel">
-              <table className="resp-table">
-                <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Est. profit</th><th>Status</th><th>Invoice</th></tr></thead>
+              <table className="resp-table orders-table">
+                <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Est. profit</th><th>Status</th><th>Contact / Invoice</th></tr></thead>
                 <tbody>
                   {data.orders.map((o) => (
                     <tr key={o.id}>
@@ -217,7 +241,15 @@ export default function Admin() {
                           </select>
                         )}
                       </td>
-                      <td data-label="Invoice"><button className="btn dark" style={{ padding: '7px 12px' }} onClick={() => setInvoice(o)}>Print</button></td>
+                      <td data-label="Contact / Invoice">
+                        <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          <a className="btn whatsapp-btn" href={orderWhatsAppLink(o)} target="_blank" rel="noreferrer"
+                            aria-label={`Message ${o.customer.name} on WhatsApp about order ${o.code}`}>
+                            <IconWhatsApp size={16} /> Message on WhatsApp
+                          </a>
+                          <button className="btn dark" style={{ padding: '7px 12px' }} onClick={() => setInvoice(o)}>Print</button>
+                        </span>
+                      </td>
                     </tr>
                   ))}
                   {data.orders.length === 0 && <tr><td colSpan={7}>No orders yet.</td></tr>}
@@ -784,7 +816,10 @@ export default function Admin() {
               </table>
               <p>WhatsApp: 01610844204 · Thank you for shopping with ScentHabit.</p>
             </div>
-            <p style={{ display: 'flex', gap: 10, marginTop: 12 }}>
+            <p style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
+              <a className="btn whatsapp-btn" href={orderWhatsAppLink(invoice)} target="_blank" rel="noreferrer">
+                <IconWhatsApp size={16} /> Message on WhatsApp
+              </a>
               <button className="btn" onClick={() => window.print()}>Print Invoice</button>
               <button className="btn dark" onClick={() => setInvoice(null)}>Close</button>
             </p>

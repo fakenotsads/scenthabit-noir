@@ -3,7 +3,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ProductCard, ShopError, SkeletonGrid, useShop } from '../components';
 
-const CATS = ['All', 'Best Sellers', 'New Arrivals', 'For Men', 'For Women', 'Unisex', 'Atomizer'];
+const CATS = ['All', 'Combo', 'Best Sellers', 'New Arrivals', 'For Men', 'For Women', 'Unisex', 'Atomizer'];
 
 function ShopInner() {
   const params = useSearchParams();

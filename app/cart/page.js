@@ -100,9 +100,11 @@ export default function Cart() {
     const keepPremium = !!item.premiumBottle && newMl === 10;
     const upgrade = keepPremium ? Math.max(0, Number(settings.premiumBottleUpgrade ?? item.upgradePrice ?? 149) || 0) : 0;
     const colorName = keepPremium || (!item.premiumBottle && item.color) ? (item.color || '') : '';
+    const comboSuffix = item.comboChoices?.length
+      ? `-${item.comboChoices.map((c) => c.slug).sort().join('+')}` : '';
     const next = {
       ...item,
-      key: keyFor(item.productId, newMl, keepPremium, colorName),
+      key: keyFor(item.productId, newMl, keepPremium, colorName) + comboSuffix,
       ml: newMl,
       price: size.price + upgrade,
     };
@@ -126,7 +128,7 @@ export default function Cart() {
   const [upsellColour, setUpsellColour] = useState(null);
   const [upsellError, setUpsellError] = useState('');
   const popular = products
-    .filter((p) => p.slug !== 'premium-atomizer-bottle' && p.sizes.some((s) => s.ml === 5))
+    .filter((p) => p.slug !== 'premium-atomizer-bottle' && !p.combo && p.sizes.some((s) => s.ml === 5))
     .filter((p) => !items.some((i) => i.slug === p.slug && i.ml === 5 && !i.premiumBottle))
     .sort((a, b) => (b.categories?.includes('Best Sellers') ? 1 : 0) - (a.categories?.includes('Best Sellers') ? 1 : 0))
     .slice(0, 2);
@@ -214,10 +216,13 @@ export default function Cart() {
                         <div className="brand">{i.brand}</div>
                         <Link href={`/product/${i.slug}`}><h3>{i.name}</h3></Link>
                         <div className="cart-chips">
-                          <span className="cart-chip">{i.ml}ml{i.slug === 'premium-atomizer-bottle' ? ' bottle' : ' decant'}</span>
+                          <span className="cart-chip">{i.comboChoices?.length ? `Set of 5 × ${i.ml}ml` : `${i.ml}ml${i.slug === 'premium-atomizer-bottle' ? ' bottle' : ' decant'}`}</span>
                           {i.premiumBottle && <span className="cart-chip on">Premium Atomizer Bottle +{taka(i.upgradePrice ?? 149)}</span>}
                           {i.color && <span className="cart-chip">Colour: {i.color}</span>}
                         </div>
+                        {i.comboChoices?.length > 0 && (
+                          <p className="combo-choices">{i.comboChoices.map((c) => c.name).join(' · ')}</p>
+                        )}
                         {p && p.sizes.length > 1 && (
                           <div className="sizes cart-sizes" aria-label="Change size">
                             {p.sizes.map((s) => (
