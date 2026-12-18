@@ -62,7 +62,7 @@ export async function GET() {
       .map((r) => ({
         id: r.id, slug: r.slug, productName: r.productName, brand: r.brand,
         name: r.name, username: r.username, orderCode: r.orderCode,
-        rating: r.rating, text: r.text, hidden: r.hidden === true,
+        rating: r.rating, text: r.text, photo: r.photo || '', hidden: r.hidden === true,
         createdAt: r.createdAt, updatedAt: r.updatedAt || r.createdAt,
       }))
       .sort((a, b) => b.createdAt - a.createdAt),
@@ -169,6 +169,13 @@ export async function POST(req) {
     if (!existing) return err('Review not found', 404);
     const review = await update('reviews', body.id, { hidden: body.hidden === true });
     return NextResponse.json({ review: { id: review.id, hidden: review.hidden === true } });
+  }
+
+  if (action === 'deleteReviewPhoto') {
+    const existing = await findOne('reviews', (r) => r.id === body.id);
+    if (!existing) return err('Review not found', 404);
+    await update('reviews', body.id, { photo: '' });
+    return NextResponse.json({ ok: true });
   }
 
   if (action === 'deleteReview') {

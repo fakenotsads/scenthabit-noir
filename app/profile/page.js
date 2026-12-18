@@ -6,6 +6,36 @@ import { api, taka, useCart, itemLabel, DiscountRows } from '../components';
 import { IconStar, IconCheck } from '../icons';
 import { DISTRICTS } from '../../lib/districts';
 
+// Compress a review photo in the browser before upload: max 900px,
+/// JPEG, quality stepped down until the data URL fits the server cap
+// (~300k chars). Originals up to 15MB; JPG/PNG/WebP only (HEIC often
+// cannot decode in-browser and gets a clear error).
+async function compressReviewPhoto(file) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    throw new Error('Photo must be JPG, PNG or WebP');
+  }
+  if (file.size > 15 * 1024 * 1024) throw new Error('Photo is too large (max 15MB)');
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error('Could not read that photo — try JPG or PNG'));
+      i.src = url;
+    });
+    const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    for (const q of [0.78, 0.65, 0.52, 0.4]) {
+      const out = canvas.toDataURL('image/jpeg', q);
+      if (out.length <= 290000) return out;
+    }
+    throw new Error('Photo is too detailed to compress — try a smaller photo');
+  } finally { URL.revokeObjectURL(url); }
+}
+
 export default function Profile() {
   const { user, setUser } = useCart();
   const router = useRouter();
@@ -30,7 +60,7 @@ export default function Profile() {
       api('/api/reviews?mine=1').then((d) => {
         const forms = {};
         for (const r of d.reviews) {
-          forms[`${r.orderCode}-${r.slug}`] = { rating: r.rating, text: r.text, saved: true };
+          forms[`${r.orderCode}-${r.slug}`] = { rating: r.rating, text: r.text, photo: r.photo || '', saved: true };
         }
         setReviewForms((cur) => ({ ...forms, ...cur }));
       }).catch(() => {});
@@ -85,7 +115,7 @@ export default function Profile() {
     try {
       await api('/api/reviews', {
         orderId: order.id, productId: item.productId, slug: item.slug,
-        rating: f.rating || 0, text: f.text || '',
+        rating: f.rating || 0, text: f.text || '', photo: f.photo || '',
       });
       setReviewForms((cur) => ({ ...cur, [key]: { ...f, saved: true } }));
       setMsg(`Review saved for ${item.name} ✓ Thank you!`);
@@ -165,6 +195,33 @@ export default function Profile() {
                       onChange={(e) => setReviewForms((cur) => ({
                         ...cur, [key]: { ...f, text: e.target.value, saved: false },
                       }))} />
+                    <div className="review-photo-row">
+                      {f.photo ? (
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={f.photo} alt="Your review photo" className="review-photo-thumb" />
+                          <button type="button" className="btn dark" onClick={() => setReviewForms((cur) => ({
+                            ...cur, [key]: { ...f, photo: '', saved: false },
+                          }))}>Remove photo</button>
+                        </>
+                      ) : (
+                        <label className="btn dark review-photo-add">
+                          Add photo
+                          <input type="file" accept="image/jpeg,image/png,image/webp" hidden
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (!file) return;
+                              setError('');
+                              try {
+                                const photo = await compressReviewPhoto(file);
+                                setReviewForms((cur) => ({ ...cur, [key]: { ...f, photo, saved: false } }));
+                              } catch (err) { setError(err.message); }
+                            }} />
+                        </label>
+                      )}
+                      <small style={{ color: 'var(--muted)' }}>Optional — show your decant bottle</small>
+                    </div>
                     <button type="button" className="btn ghost review-submit"
                       onClick={() => submitReview(o, i)}>
                       {f.saved ? 'Update Review' : 'Submit Review'}

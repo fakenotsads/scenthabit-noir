@@ -582,6 +582,10 @@ export default function Admin() {
                     <small style={{ color: 'var(--muted)' }}>{new Date(r.createdAt).toLocaleDateString()}</small>
                   </div>
                   <p style={{ margin: '10px 0', lineHeight: 1.6 }}>{r.text}</p>
+                  {r.photo && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={r.photo} alt={`Customer photo of ${r.productName}`} className="review-photo" loading="lazy" />
+                  )}
                   <p style={{ color: 'var(--muted)', fontSize: 13 }}>
                     {r.name}{r.username ? ` (@${r.username})` : ''} · Order <b>{r.orderCode}</b> · Verified buyer
                   </p>
@@ -590,6 +594,10 @@ export default function Admin() {
                       onClick={() => setReviewConfirm({ review: r, action: r.hidden ? 'show' : 'hide' })}>
                       {r.hidden ? 'Show on product page' : 'Hide from product page'}
                     </button>
+                    {r.photo && (
+                      <button type="button" className="btn delete-outline"
+                        onClick={() => setReviewConfirm({ review: r, action: 'deletePhoto' })}>Delete photo</button>
+                    )}
                     <button type="button" className="btn delete-outline"
                       onClick={() => setReviewConfirm({ review: r, action: 'delete' })}>Delete</button>
                   </p>
@@ -801,7 +809,9 @@ export default function Admin() {
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h3>Are you sure?</h3>
             <p>
-              {reviewConfirm.action === 'delete'
+              {reviewConfirm.action === 'deletePhoto'
+                ? <>Delete only the photo from this review of <b>{reviewConfirm.review.productName}</b>? The review text stays.</>
+                : reviewConfirm.action === 'delete'
                 ? <>Delete this review of <b>{reviewConfirm.review.productName}</b> by {reviewConfirm.review.name}? This can&apos;t be undone.</>
                 : reviewConfirm.action === 'hide'
                   ? <>Hide this review of <b>{reviewConfirm.review.productName}</b>? Customers won&apos;t see it on the product page.</>
@@ -809,10 +819,11 @@ export default function Admin() {
             </p>
             <div className="actions">
               <button className="btn dark" onClick={() => setReviewConfirm(null)}>Cancel</button>
-              <button className={`btn ${reviewConfirm.action === 'delete' ? 'red' : ''}`} onClick={async () => {
+              <button className={`btn ${reviewConfirm.action.startsWith('delete') ? 'red' : ''}`} onClick={async () => {
                 const { review, action } = reviewConfirm;
                 setReviewConfirm(null);
-                if (action === 'delete') await act({ action: 'deleteReview', id: review.id }, 'Review deleted');
+                if (action === 'deletePhoto') await act({ action: 'deleteReviewPhoto', id: review.id }, 'Review photo deleted');
+                else if (action === 'delete') await act({ action: 'deleteReview', id: review.id }, 'Review deleted');
                 else await act({ action: 'toggleReview', id: review.id, hidden: action === 'hide' },
                   action === 'hide' ? 'Review hidden' : 'Review is visible again');
               }}>Confirm</button>

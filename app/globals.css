@@ -868,3 +868,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid #ffffff;outline-offset
   .order-actions .btn.dark{flex:1 1 100%;justify-content:center}
   .orders-table td:nth-child(3){min-width:0;max-width:none}
 }
+
+/* Photo reviews + recently viewed (Sad picks 15+13, 2026-12-18) */
+.review-photo{display:block;max-width:min(320px,100%);max-height:320px;width:auto;height:auto;border-radius:12px;border:1px solid var(--line);margin:10px 0;object-fit:cover}
+.review-photo-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.review-photo-thumb{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.review-photo-add{cursor:pointer;display:inline-flex;align-items:center;min-height:44px}
+.recently-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.recently-head h2{margin:0}
+.recent-clear{min-height:40px;padding:8px 16px}
+.recent-row{display:flex;gap:12px;overflow-x:auto;padding:14px 2px 6px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.recent-row .card{flex:0 0 168px;scroll-snap-align:start}
+@media(min-width:760px){.recent-row .card{flex-basis:220px}}

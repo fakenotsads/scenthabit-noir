@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ProductCard, ShopError, SkeletonGrid, useShop } from './components';
+import { ProductCard, RecentlyViewed, ShopError, SkeletonGrid, useShop } from './components';
 import { IconMars, IconVenus, IconDiamond, IconStar, IconShield, IconCash, IconPackage, IconTruck, IconArrowRight, IconAtomizer } from './icons';
 
 const CATEGORIES = [
@@ -130,6 +130,7 @@ export default function Home() {
             </>
           ) : <SkeletonGrid />}
         </section>
+        <RecentlyViewed products={products} />
         <section className="section panel how-panel">
           <h2>How ordering works</h2>
           <ol className="how-steps">

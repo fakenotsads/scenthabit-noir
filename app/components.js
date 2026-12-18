@@ -258,6 +258,42 @@ export function ProductCard({ product }) {
   );
 }
 
+// Recently viewed products (Sad pick 13, 2026-12-18): slugs only in
+// localStorage, newest first, max 10. Product page records a view;
+// home/shop render the strip from live shop data so prices/stock are
+// always current and hidden products simply drop out.
+const RECENT_KEY = 'scenthabit_recently_viewed';
+export function recordRecentlyViewed(slug) {
+  if (!slug) return;
+  try {
+    const cur = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    const next = [slug, ...cur.filter((s) => s !== slug)].slice(0, 10);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+  } catch { /* storage unavailable */ }
+}
+export function RecentlyViewed({ products }) {
+  const [slugs, setSlugs] = useState([]);
+  useEffect(() => {
+    try { setSlugs(JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')); } catch { setSlugs([]); }
+  }, []);
+  const items = slugs.map((s) => (products || []).find((p) => p.slug === s)).filter(Boolean);
+  if (!items.length) return null;
+  return (
+    <section className="section recently-viewed">
+      <div className="recently-head">
+        <h2>Recently Viewed</h2>
+        <button type="button" className="btn dark recent-clear" onClick={() => {
+          try { localStorage.removeItem(RECENT_KEY); } catch { /* ignore */ }
+          setSlugs([]);
+        }}>Clear</button>
+      </div>
+      <div className="recent-row">
+        {items.map((p) => <ProductCard key={p.id} product={p} />)}
+      </div>
+    </section>
+  );
+}
+
 export function Stars({ value = 0, size = 15 }) {
   const full = Math.round(value);
   return (

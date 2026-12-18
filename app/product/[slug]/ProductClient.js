@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { api, ProductCard, taka, useCart, useShop, Stars, brandTitle } from '../../components';
+import { api, ProductCard, taka, useCart, useShop, Stars, brandTitle, recordRecentlyViewed } from '../../components';
 import { IconCart, IconShield, IconPackage, IconCash, IconCheck, IconArrowLeft } from '../../icons';
 
 export default function ProductClient({ slug }) {
@@ -25,6 +25,10 @@ export default function ProductClient({ slug }) {
   if (product) seenRef.current = product;
   const wasVisible = !product && !!seenRef.current;
   const shown = product || seenRef.current;
+
+  // Recently viewed: record once the product actually resolves.
+  const productSlug = product?.slug;
+  useEffect(() => { if (productSlug) recordRecentlyViewed(productSlug); }, [productSlug]);
 
   // Reviews refresh with the shop-data poll (rating count changes) + focus.
   const ratingCount = product?.ratingCount;
@@ -380,6 +384,11 @@ export default function ProductClient({ slug }) {
               <small style={{ color: 'var(--muted)' }}>{new Date(r.createdAt).toLocaleDateString()}</small>
             </div>
             <p style={{ margin: '10px 0', lineHeight: 1.6 }}>{r.text}</p>
+            {r.photo && (
+              // Customer-uploaded review photo (compressed data URL).
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={r.photo} alt={`Customer photo of ${r.productName || 'the perfume'}`} className="review-photo" loading="lazy" />
+            )}
             <p style={{ color: 'var(--muted)', fontSize: 13 }}>
               {r.name}{r.username ? ` (@${r.username})` : ''} · <span className="verified-badge"><IconCheck size={12} /> Verified buyer</span>
             </p>

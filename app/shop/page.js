@@ -1,7 +1,7 @@
 'use client';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ProductCard, ShopError, SkeletonGrid, useShop } from '../components';
+import { ProductCard, RecentlyViewed, ShopError, SkeletonGrid, useShop } from '../components';
 
 const CATS = ['All', 'Combo', 'Best Sellers', 'New Arrivals', 'For Men', 'For Women', 'Unisex', 'Atomizer'];
 
@@ -68,6 +68,7 @@ function ShopInner() {
       <div className="grid">
         {list.slice(0, shown).map((p) => <ProductCard key={p.id} product={p} />)}
       </div>
+      <RecentlyViewed products={products} />
       {shown < list.length && (
         <p style={{ textAlign: 'center', marginTop: 24 }}>
           <button className="btn ghost" onClick={() => setShown(shown + 24)}>Load More ({list.length - shown} left)</button>
