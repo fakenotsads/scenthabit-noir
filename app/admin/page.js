@@ -1,7 +1,7 @@
 'use client';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { api, taka, useCart, Stars, itemLabel } from '../components';
+import { api, taka, useCart, Stars, itemLabel, brandTitle } from '../components';
 import { sizeProfit, PROFIT_SIZES } from '../../lib/profit';
 import { IconBell, IconChart, IconLock, IconAlert, IconRefresh, IconArrowLeft, IconExternal, IconWhatsApp } from '../icons';
 
@@ -18,16 +18,30 @@ const waPhone = (phone) => {
   return digits;
 };
 const orderWhatsAppLink = (o) => {
-  const items = (o.items || [])
-    .map((i) => `- ${itemLabel(i)} x ${i.qty} — ${taka(i.price * i.qty)}`)
-    .join('\n');
+  // Bullet list, one item per line (Sad approved 2026-12-18):
+  // - (Brand) Name — 5ml × 1 — ৳275
+  // Discovery Set picks nest as sub-bullets under the set line.
+  const items = (o.items || []).flatMap((i) => {
+    const extra = i.premiumBottle
+      ? ` · Premium Atomizer Bottle — Colour: ${i.color || '?'} (+${taka(i.upgradePrice ?? 149)})`
+      : i.color ? ` · Colour: ${i.color}` : '';
+    const title = i.comboChoices?.length
+      ? 'Discovery Set — Choose Any 5'
+      : brandTitle(i.brand, i.name);
+    const line = `- ${title} — ${i.ml}ml × ${i.qty} — ${taka(i.price * i.qty)}${extra}`;
+    const picks = (i.comboChoices || [])
+      .map((c) => `  - ${brandTitle(c.brand, c.name)} — ${i.ml}ml`);
+    return [line, ...picks];
+  }).join('\n');
+  const address = `${o.customer?.address || ''}${o.customer?.district ? `, ${o.customer.district}` : ''}`;
   const text = [
-    `Assalamu alaikum ${o.customer?.name || ''}, this is ScentHabit. We are messaging to confirm your order ${o.code}:`,
+    `Assalamu alaikum${o.customer?.name ? ` ${o.customer.name}` : ''}, ScentHabit theke bolchi. Apnar order *${o.code}* confirm korte message dilam:`,
     items,
-    `Total: ${taka(o.total)} (Cash on Delivery, delivery included)`,
-    `Address: ${o.customer?.address || ''}${o.customer?.district ? `, ${o.customer.district}` : ''}`,
-    'Please confirm everything is correct, and we will dispatch your order. Thank you!',
-  ].filter(Boolean).join('\n');
+    '',
+    `Total: *${taka(o.total)}* (Cash on Delivery, delivery shoho)`,
+    ...(address ? [`Address: ${address}`] : []),
+    'Address-ta thik ache kina janaben please.',
+  ].join('\n');
   return `https://wa.me/${waPhone(o.customer?.phone)}?text=${encodeURIComponent(text)}`;
 };
 

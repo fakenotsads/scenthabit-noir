@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { api, ProductCard, taka, useCart, useShop, Stars } from '../../components';
+import { api, ProductCard, taka, useCart, useShop, Stars, brandTitle } from '../../components';
 import { IconCart, IconShield, IconPackage, IconCash, IconCheck, IconArrowLeft } from '../../icons';
 
 export default function ProductClient({ slug }) {
@@ -100,7 +100,11 @@ export default function ProductClient({ slug }) {
 
   const premiumSoldOut = premium && (atomizerProduct.stockMl ?? 0) < 10;
   const soldOut = wasVisible || (shown.stockMl ?? 0) < size.ml || premiumSoldOut;
-  const waText = encodeURIComponent(`Assalamu alaikum, I want to order ${shown.name} ${size.ml}ml${premium && selectedColor ? ` in Premium Atomizer Bottle — Colour: ${selectedColor.name} (+${taka(upgradePrice)})` : selectedColor ? ` — Colour: ${selectedColor.name}` : ''} (${taka(totalPrice)})`);
+  // Bullet-list item line, same format as the admin confirm message.
+  const waText = encodeURIComponent([
+    'Assalamu alaikum, I want to order:',
+    `- ${brandTitle(shown.brand, shown.name)} — ${size.ml}ml × 1 — ${taka(totalPrice)}${premium && selectedColor ? ` · Premium Atomizer Bottle — Colour: ${selectedColor.name} (+${taka(upgradePrice)})` : selectedColor ? ` · Colour: ${selectedColor.name}` : ''}`,
+  ].join('\n'));
   const addToCart = () => {
     if (!requireColor()) return;
     add(shown, size, selectedColor, premium ? { premiumBottle: true, upgradePrice } : {});
@@ -151,8 +155,10 @@ export default function ProductClient({ slug }) {
       add(shown, size, null, { comboChoices: picked });
       router.push('/cart');
     };
-    const comboWa = encodeURIComponent(
-      `Assalamu alaikum, I want to order the Discovery Set (5 x ${size.ml}ml, ${taka(size.price)}): ${picked.map((p) => p.name).join(', ')}`);
+    const comboWa = encodeURIComponent([
+      `Assalamu alaikum, I want to order the Discovery Set (5 × ${size.ml}ml — ${taka(size.price)}):`,
+      ...picked.map((p) => `- ${brandTitle(p.brand, p.name)} — ${size.ml}ml`),
+    ].join('\n'));
     return (
       <div className="wrap section fade-in">
         <p className="sub"><Link href="/shop"><IconArrowLeft size={13} /> Shop</Link> / Combo Deal</p>

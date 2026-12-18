@@ -6,6 +6,16 @@ import Image from 'next/image';
 import { IconUser, IconCart, IconHome, IconBag, IconPackage, IconWhatsApp, IconCheck, IconStar } from './icons';
 
 export const taka = (n) => '৳' + Number(n || 0).toLocaleString('en-IN');
+// "(Brand) Name" with the brand stripped from the name first, so a
+// product named "Nautica Voyage EDT" reads "(Nautica) Voyage EDT",
+// never "(Nautica) Nautica Voyage EDT" (Sad's format, 2026-12-18).
+export const brandTitle = (brand, name) => {
+  const b = String(brand || '').trim();
+  const n = String(name || '').trim();
+  if (!b) return n;
+  const rest = n.toLowerCase().startsWith(b.toLowerCase()) ? n.slice(b.length).trim() : n;
+  return `(${b}) ${rest || n}`;
+};
 // Cart/order line label; colour only when the item has one (atomizer),
 // so old orders and perfumes render exactly as before. Premium-bottle
 // perfume lines name the bottle + colour + upgrade charge.
