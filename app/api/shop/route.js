@@ -3,7 +3,9 @@ import { ensureSeed, findWhere, getSettings } from '../../../lib/db';
 import { comboProduct } from '../../../lib/combo';
 import { getShopCache, setShopCache } from '../../../lib/shopcache';
 
-export const dynamic = 'force-dynamic';
+// ISR-style caching: Vercel CDN serves this for 30s instead of hitting
+// MongoDB on every shop load (force-dynamic bypassed the CDN entirely).
+export const revalidate = 30;
 
 const CACHE_HEADERS = {
   // Browser/CDN may reuse for 30s and serve stale while revalidating;
