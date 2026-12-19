@@ -1,5 +1,5 @@
 import products from '../../../data/products.json';
-import { KEEP_FIVE_SLUGS, NEW_PRODUCTS, VULCAN_FEU, ATOMIZER_PRODUCT } from '../../../lib/db';
+import { KEEP_FIVE_SLUGS, NEW_PRODUCTS, VULCAN_FEU, GO_MANGO, ATOMIZER_PRODUCT } from '../../../lib/db';
 import { COMBO_SLUG, COMBO_SIZES } from '../../../lib/combo';
 import ProductClient from './ProductClient';
 
@@ -15,7 +15,7 @@ const COMBO_PAGE = {
   image: '/og-image-v5.jpg',
   sizes: COMBO_SIZES,
 };
-const ALL = [...products.filter((p) => KEEP_FIVE_SLUGS.includes(p.slug)), ...NEW_PRODUCTS, VULCAN_FEU, ATOMIZER_PRODUCT, COMBO_PAGE];
+const ALL = [...products.filter((p) => KEEP_FIVE_SLUGS.includes(p.slug)), ...NEW_PRODUCTS, VULCAN_FEU, GO_MANGO, ATOMIZER_PRODUCT, COMBO_PAGE];
 const find = (slug) => ALL.find((p) => p.slug === slug);
 const priceRange = (p) => {
   const prices = p.sizes.map((s) => s.price);

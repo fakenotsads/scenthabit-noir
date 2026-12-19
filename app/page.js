@@ -46,7 +46,7 @@ export default function Home() {
               <a className="btn ghost" href="https://wa.me/8801610844204" target="_blank" rel="noreferrer">Order on WhatsApp</a>
             </div>
             <div className="hero-stats">
-              <span><b>{perfumeCount || 6}</b> perfumes</span>
+              <span><b>{perfumeCount || 8}</b> perfumes</span>
               <span><b>৳{cheapest}</b> from</span>
               <span><b>COD</b> nationwide</span>
             </div>

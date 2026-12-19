@@ -1,5 +1,5 @@
 import products from '../data/products.json';
-import { KEEP_FIVE_SLUGS, NEW_PRODUCTS, VULCAN_FEU } from '../lib/db';
+import { KEEP_FIVE_SLUGS, NEW_PRODUCTS, VULCAN_FEU, GO_MANGO } from '../lib/db';
 import { ARTICLES } from '../lib/blog';
 import { COMBO_SLUG } from '../lib/combo';
 
@@ -11,7 +11,7 @@ export default function sitemap() {
     changeFrequency: path === '' || path === '/shop' ? 'daily' : 'monthly',
     priority: path === '' ? 1 : path === '/shop' ? 0.9 : 0.4,
   }));
-  const productPages = [...products.filter((p) => KEEP_FIVE_SLUGS.includes(p.slug)), ...NEW_PRODUCTS, VULCAN_FEU, { slug: COMBO_SLUG }].map((p) => ({
+  const productPages = [...products.filter((p) => KEEP_FIVE_SLUGS.includes(p.slug)), ...NEW_PRODUCTS, VULCAN_FEU, GO_MANGO, { slug: COMBO_SLUG }].map((p) => ({
     url: `${SITE_URL}/product/${p.slug}`,
     changeFrequency: 'weekly',
     priority: 0.8,
